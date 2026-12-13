@@ -303,23 +303,24 @@ fn render_tabs(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         )
         .style(theme.panel_style());
 
-    // Record exact clickable tab rectangles
+    // Record exact clickable tab rectangles (padding("", "") makes stride exact: width + 1 divider)
     let tabs_inner = tabs_block.inner(area);
     {
         let mut hits = app.hit_regions.borrow_mut();
         hits.tab_bar = Some(tabs_inner);
-        let mut cursor_x = tabs_inner.x + 1;
+        let mut cursor_x = tabs_inner.x;
         for tab in ActiveTab::ALL {
             let w = (tab.title().chars().count() + 2) as u16;
             hits.tab_rects
                 .push((Rect::new(cursor_x, tabs_inner.y, w, 1), tab));
-            cursor_x = cursor_x.saturating_add(w + 3);
+            cursor_x = cursor_x.saturating_add(w + 1);
         }
     }
 
     let tabs = Tabs::new(titles)
         .block(tabs_block)
         .select(app.active_tab.index())
+        .padding("", "")
         .divider(Span::styled("│", theme.muted_style()));
 
     frame.render_widget(tabs, area);

@@ -1,0 +1,345 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 1175 702" width="1175" height="702">
+<defs><style>text { font-family: 'JetBrains Mono', 'Fira Code', 'DejaVu Sans Mono', 'Liberation Mono', monospace; font-size: 13.4px; white-space: pre; }</style></defs>
+<rect x="1" y="1" width="1173" height="700" rx="12" fill="#242933" stroke="#88c0d0" stroke-width="1.6"/>
+<path d="M 13 1 H 1162 Q 1174 1 1174 13 V 32 H 1 V 13 Q 1 1 13 1 Z" fill="#3b4252"/>
+<circle cx="20" cy="17" r="5.5" fill="#ff5f56"/><circle cx="38" cy="17" r="5.5" fill="#ffbd2e"/><circle cx="56" cy="17" r="5.5" fill="#27c93f"/>
+<text x="587.5" y="21" text-anchor="middle" fill="#eceff4" font-size="12" font-weight="700">tt-top --theme nord  (Tab 4: Silicon &amp; FW — Wormhole n300 Die Floorplan &amp; Firmware)</text>
+<rect x="16.0" y="42.0" width="1142.8" height="17.0" fill="#3b4252"/>
+<rect x="16.0" y="59.0" width="8.8" height="17.0" fill="#3b4252"/>
+<rect x="24.4" y="59.0" width="84.3" height="17.0" fill="#88c0d0"/>
+<rect x="108.4" y="59.0" width="8.8" height="17.0" fill="#3b4252"/>
+<rect x="116.8" y="59.0" width="50.8" height="17.0" fill="#ebcb8b"/>
+<rect x="167.2" y="59.0" width="991.6" height="17.0" fill="#3b4252"/>
+<rect x="16.0" y="76.0" width="1142.8" height="17.0" fill="#3b4252"/>
+<rect x="16.0" y="93.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="110.0" width="328.0" height="17.0" fill="#2e3440"/>
+<rect x="343.6" y="110.0" width="92.8" height="17.0" fill="#88c0d0"/>
+<rect x="436.0" y="110.0" width="722.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="127.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="144.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="161.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="178.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="195.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="212.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="229.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="246.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="263.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="280.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="297.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="314.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="331.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="348.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="365.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="382.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="399.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="416.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="433.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="450.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="467.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="484.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="501.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="518.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="535.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="552.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="569.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="586.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="603.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="620.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="637.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="654.0" width="1142.8" height="17.0" fill="#2e3440"/>
+<rect x="16.0" y="671.0" width="76.0" height="17.0" fill="#88c0d0"/>
+<rect x="91.6" y="671.0" width="50.8" height="17.0" fill="#3b4252"/>
+<rect x="142.0" y="671.0" width="84.3" height="17.0" fill="#88c0d0"/>
+<rect x="226.0" y="671.0" width="50.8" height="17.0" fill="#3b4252"/>
+<rect x="276.4" y="671.0" width="42.4" height="17.0" fill="#88c0d0"/>
+<rect x="318.4" y="671.0" width="59.2" height="17.0" fill="#3b4252"/>
+<rect x="377.2" y="671.0" width="42.4" height="17.0" fill="#88c0d0"/>
+<rect x="419.2" y="671.0" width="34.0" height="17.0" fill="#3b4252"/>
+<rect x="452.8" y="671.0" width="59.2" height="17.0" fill="#88c0d0"/>
+<rect x="511.6" y="671.0" width="59.2" height="17.0" fill="#3b4252"/>
+<rect x="570.4" y="671.0" width="25.6" height="17.0" fill="#88c0d0"/>
+<rect x="595.6" y="671.0" width="42.4" height="17.0" fill="#3b4252"/>
+<rect x="637.6" y="671.0" width="25.6" height="17.0" fill="#88c0d0"/>
+<rect x="662.8" y="671.0" width="50.8" height="17.0" fill="#3b4252"/>
+<rect x="713.2" y="671.0" width="25.6" height="17.0" fill="#88c0d0"/>
+<rect x="738.4" y="671.0" width="50.8" height="17.0" fill="#3b4252"/>
+<rect x="788.8" y="671.0" width="25.6" height="17.0" fill="#88c0d0"/>
+<rect x="814.0" y="671.0" width="344.8" height="17.0" fill="#3b4252"/>
+<rect x="91.6" y="178.0" width="8.7" height="17.0" fill="#81a1c1"/>
+<rect x="142.0" y="178.0" width="8.7" height="17.0" fill="#81a1c1"/>
+<rect x="192.4" y="178.0" width="8.7" height="17.0" fill="#81a1c1"/>
+<rect x="100.0" y="195.0" width="101.1" height="17.0" fill="#ebcb8b"/>
+<rect x="83.2" y="212.0" width="117.9" height="17.0" fill="#ebcb8b"/>
+<rect x="83.2" y="229.0" width="134.7" height="17.0" fill="#ebcb8b"/>
+<rect x="83.2" y="246.0" width="134.7" height="17.0" fill="#ebcb8b"/>
+<rect x="83.2" y="263.0" width="134.7" height="17.0" fill="#ebcb8b"/>
+<rect x="83.2" y="280.0" width="134.7" height="17.0" fill="#ebcb8b"/>
+<rect x="83.2" y="297.0" width="134.7" height="17.0" fill="#ebcb8b"/>
+<rect x="83.2" y="314.0" width="134.7" height="17.0" fill="#ebcb8b"/>
+<rect x="91.6" y="365.0" width="8.7" height="17.0" fill="#81a1c1"/>
+<rect x="142.0" y="365.0" width="8.7" height="17.0" fill="#81a1c1"/>
+<rect x="192.4" y="365.0" width="8.7" height="17.0" fill="#81a1c1"/>
+<rect x="41.2" y="399.0" width="17.1" height="17.0" fill="#ebcb8b"/>
+<rect x="360.4" y="399.0" width="8.7" height="17.0" fill="#81a1c1"/>
+<text x="16.0" y="55.2" fill="#88c0d0">╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮</text>
+<text x="16.0" y="72.2" fill="#88c0d0">│</text>
+<text x="32.8" y="72.2" fill="#242933" font-weight="700">◆ TT-TOP</text>
+<text x="125.2" y="72.2" fill="#242933" font-weight="700">DEMO</text>
+<text x="184.0" y="72.2" fill="#eceff4">2.0Hz·500ms</text>
+<text x="293.2" y="72.2" fill="#929eb2">│</text>
+<text x="310.0" y="72.2" fill="#8fbcbb" font-weight="700">tt-lab-sim01</text>
+<text x="419.2" y="72.2" fill="#929eb2">│</text>
+<text x="436.0" y="72.2" fill="#81a1c1">tt-kmd v1.33</text>
+<text x="545.2" y="72.2" fill="#929eb2">│</text>
+<text x="562.0" y="72.2" fill="#eceff4" font-weight="700">Cards:4</text>
+<text x="629.2" y="72.2" fill="#929eb2">│</text>
+<text x="646.0" y="72.2" fill="#a3be8c" font-weight="700">389.4W/726W</text>
+<text x="746.8" y="72.2" fill="#929eb2">│</text>
+<text x="763.6" y="72.2" fill="#ebcb8b" font-weight="700">62.2°C</text>
+<text x="822.4" y="72.2" fill="#929eb2">│</text>
+<text x="881.2" y="72.2" fill="#929eb2">Theme:</text>
+<text x="940.0" y="72.2" fill="#88c0d0" font-weight="700">[Arctic Nord]</text>
+<text x="1057.6" y="72.2" fill="#929eb2">│</text>
+<text x="1074.4" y="72.2" fill="#eceff4">17:26:02</text>
+<text x="1150.0" y="72.2" fill="#88c0d0">│</text>
+<text x="16.0" y="89.2" fill="#88c0d0">╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
+<text x="16.0" y="106.2" fill="#4c566a">╭</text>
+<text x="32.8" y="106.2" fill="#8fbcbb" font-weight="700">Views [1-8 / Tab / Click]</text>
+<text x="251.2" y="106.2" fill="#4c566a">───────────────────────────────────────────────────────────────────────────────────────────────────────────╮</text>
+<text x="16.0" y="123.2" fill="#4c566a">│</text>
+<text x="32.8" y="123.2" fill="#929eb2">1 Overview │ 2 Telemetry │ 3 Tensix │</text>
+<text x="352.0" y="123.2" fill="#242933" font-weight="700">4 Silicon</text>
+<text x="436.0" y="123.2" fill="#929eb2">│ 5 PCIe │ 6 Net/Sys │ 7 Procs/KMD │ 8 Alerts</text>
+<text x="1150.0" y="123.2" fill="#4c566a">│</text>
+<text x="16.0" y="140.2" fill="#4c566a">╰──────────────────────────────────────────────────────────────────────────────────────────</text>
+<text x="788.8" y="140.2" fill="#81a1c1">Selected: TT2 n300 (Wormhole) [←/→ or ↑/↓]</text>
+<text x="1150.0" y="140.2" fill="#4c566a">╯</text>
+<text x="16.0" y="157.2" fill="#88c0d0">╭</text>
+<text x="32.8" y="157.2" fill="#8fbcbb" font-weight="700">TT2 n300 — Wormhole Tensix + 100GbE Mesh — Schematic Die Floorplan</text>
+<text x="595.6" y="157.2" fill="#88c0d0">───╮</text>
+<text x="629.2" y="157.2" fill="#4c566a">╭</text>
+<text x="646.0" y="157.2" fill="#8fbcbb" font-weight="700">TT2 Firmware Manifest</text>
+<text x="830.8" y="157.2" fill="#4c566a">──────────────────────────────────────╮</text>
+<text x="16.0" y="174.2" fill="#88c0d0">│</text>
+<text x="41.2" y="174.2" fill="#929eb2">ETH</text>
+<text x="83.2" y="174.2" fill="#a3be8c" font-weight="700">◈ ◇ ◈ ◇ ◈ ◇ ◈ ◇</text>
+<text x="620.8" y="174.2" fill="#88c0d0">│</text>
+<text x="629.2" y="174.2" fill="#4c566a">│</text>
+<text x="637.6" y="174.2" fill="#929eb2">FW Bundle Version</text>
+<text x="830.8" y="174.2" fill="#88c0d0" font-weight="700">80.18.1.0</text>
+<text x="1150.0" y="174.2" fill="#4c566a">│</text>
+<text x="16.0" y="191.2" fill="#88c0d0">│</text>
+<text x="41.2" y="191.2" fill="#929eb2">MEM</text>
+<text x="83.2" y="191.2" fill="#81a1c1">▓</text>
+<text x="100.0" y="191.2" fill="#81a1c1">────▓</text>
+<text x="150.4" y="191.2" fill="#81a1c1">────▓</text>
+<text x="200.8" y="191.2" fill="#81a1c1">──</text>
+<text x="620.8" y="191.2" fill="#88c0d0">│</text>
+<text x="629.2" y="191.2" fill="#4c566a">│</text>
+<text x="637.6" y="191.2" fill="#929eb2">ARC Firmware</text>
+<text x="830.8" y="191.2" fill="#eceff4">2.18.0.0</text>
+<text x="1150.0" y="191.2" fill="#4c566a">│</text>
+<text x="16.0" y="208.2" fill="#88c0d0">│</text>
+<text x="41.2" y="208.2" fill="#929eb2">R00 │</text>
+<text x="83.2" y="208.2" fill="#b48ead" font-weight="700">▲</text>
+<text x="200.8" y="208.2" fill="#81a1c1" font-weight="700">◉</text>
+<text x="217.6" y="208.2" fill="#929eb2">│</text>
+<text x="234.4" y="208.2" fill="#b48ead">ARC+PCIe</text>
+<text x="620.8" y="208.2" fill="#88c0d0">│</text>
+<text x="629.2" y="208.2" fill="#4c566a">│</text>
+<text x="637.6" y="208.2" fill="#929eb2">tt-flash Version</text>
+<text x="830.8" y="208.2" fill="#eceff4">3.1.0.0</text>
+<text x="1150.0" y="208.2" fill="#4c566a">│</text>
+<text x="16.0" y="225.2" fill="#88c0d0">│</text>
+<text x="41.2" y="225.2" fill="#929eb2">R01 │</text>
+<text x="200.8" y="225.2" fill="#81a1c1" font-weight="700">◉</text>
+<text x="217.6" y="225.2" fill="#929eb2">│</text>
+<text x="620.8" y="225.2" fill="#88c0d0">│</text>
+<text x="629.2" y="225.2" fill="#4c566a">│</text>
+<text x="637.6" y="225.2" fill="#929eb2">Ethernet Firmware</text>
+<text x="830.8" y="225.2" fill="#eceff4">6.12.0</text>
+<text x="1150.0" y="225.2" fill="#4c566a">│</text>
+<text x="16.0" y="242.2" fill="#88c0d0">│</text>
+<text x="41.2" y="242.2" fill="#929eb2">R02 │</text>
+<text x="217.6" y="242.2" fill="#929eb2">│</text>
+<text x="620.8" y="242.2" fill="#88c0d0">│</text>
+<text x="629.2" y="242.2" fill="#4c566a">│</text>
+<text x="637.6" y="242.2" fill="#929eb2">M3 Bootloader / App</text>
+<text x="830.8" y="242.2" fill="#eceff4">2.6.0.0 / 5.11.0.0</text>
+<text x="1150.0" y="242.2" fill="#4c566a">│</text>
+<text x="16.0" y="259.2" fill="#88c0d0">│</text>
+<text x="41.2" y="259.2" fill="#929eb2">R03 │</text>
+<text x="217.6" y="259.2" fill="#929eb2">│</text>
+<text x="620.8" y="259.2" fill="#88c0d0">│</text>
+<text x="629.2" y="259.2" fill="#4c566a">│</text>
+<text x="1150.0" y="259.2" fill="#4c566a">│</text>
+<text x="16.0" y="276.2" fill="#88c0d0">│</text>
+<text x="41.2" y="276.2" fill="#929eb2">R04 │</text>
+<text x="217.6" y="276.2" fill="#929eb2">│</text>
+<text x="620.8" y="276.2" fill="#88c0d0">│</text>
+<text x="629.2" y="276.2" fill="#4c566a">│</text>
+<text x="1150.0" y="276.2" fill="#4c566a">│</text>
+<text x="16.0" y="293.2" fill="#88c0d0">│</text>
+<text x="41.2" y="293.2" fill="#929eb2">R05 │</text>
+<text x="217.6" y="293.2" fill="#929eb2">│</text>
+<text x="620.8" y="293.2" fill="#88c0d0">│</text>
+<text x="629.2" y="293.2" fill="#4c566a">╰─────────────────────────────────────────────────────────────╯</text>
+<text x="16.0" y="310.2" fill="#88c0d0">│</text>
+<text x="41.2" y="310.2" fill="#929eb2">R06 │</text>
+<text x="217.6" y="310.2" fill="#929eb2">│</text>
+<text x="620.8" y="310.2" fill="#88c0d0">│</text>
+<text x="629.2" y="310.2" fill="#4c566a">╭</text>
+<text x="646.0" y="310.2" fill="#8fbcbb" font-weight="700">Silicon Architecture Specifications</text>
+<text x="948.4" y="310.2" fill="#4c566a">────────────────────────╮</text>
+<text x="16.0" y="327.2" fill="#88c0d0">│</text>
+<text x="41.2" y="327.2" fill="#929eb2">R07 │</text>
+<text x="217.6" y="327.2" fill="#929eb2">│</text>
+<text x="620.8" y="327.2" fill="#88c0d0">│</text>
+<text x="629.2" y="327.2" fill="#4c566a">│</text>
+<text x="637.6" y="327.2" fill="#929eb2">Architecture / SKU</text>
+<text x="814.0" y="327.2" fill="#8fbcbb" font-weight="700">Wormhole / n300 (12nm)</text>
+<text x="1150.0" y="327.2" fill="#4c566a">│</text>
+<text x="16.0" y="344.2" fill="#88c0d0">│</text>
+<text x="41.2" y="344.2" fill="#929eb2">R08 │</text>
+<text x="83.2" y="344.2" fill="#4c566a">░░░░░░░░░░░░░░░░</text>
+<text x="217.6" y="344.2" fill="#929eb2">│ harvested</text>
+<text x="620.8" y="344.2" fill="#88c0d0">│</text>
+<text x="629.2" y="344.2" fill="#4c566a">│</text>
+<text x="637.6" y="344.2" fill="#929eb2">Tensix Cores</text>
+<text x="814.0" y="344.2" fill="#eceff4">64 active (10×8 grid, 2 harvested row(s)</text>
+<text x="1150.0" y="344.2" fill="#4c566a">│</text>
+<text x="16.0" y="361.2" fill="#88c0d0">│</text>
+<text x="41.2" y="361.2" fill="#929eb2">R09 │</text>
+<text x="83.2" y="361.2" fill="#4c566a">░░░░░░░░░░░░░░░░</text>
+<text x="217.6" y="361.2" fill="#929eb2">│ harvested</text>
+<text x="620.8" y="361.2" fill="#88c0d0">│</text>
+<text x="629.2" y="361.2" fill="#4c566a">│</text>
+<text x="637.6" y="361.2" fill="#929eb2">On-Chip L1 SRAM</text>
+<text x="814.0" y="361.2" fill="#eceff4">96 MiB total (1536 KiB / Tensix core)</text>
+<text x="1150.0" y="361.2" fill="#4c566a">│</text>
+<text x="16.0" y="378.2" fill="#88c0d0">│</text>
+<text x="41.2" y="378.2" fill="#929eb2">MEM</text>
+<text x="83.2" y="378.2" fill="#81a1c1">▓</text>
+<text x="100.0" y="378.2" fill="#81a1c1">────▓</text>
+<text x="150.4" y="378.2" fill="#81a1c1">────▓</text>
+<text x="200.8" y="378.2" fill="#81a1c1">──</text>
+<text x="620.8" y="378.2" fill="#88c0d0">│</text>
+<text x="629.2" y="378.2" fill="#4c566a">│</text>
+<text x="637.6" y="378.2" fill="#929eb2">Board Memory</text>
+<text x="814.0" y="378.2" fill="#eceff4">24 GB GDDR6 (12 channels)</text>
+<text x="1150.0" y="378.2" fill="#4c566a">│</text>
+<text x="16.0" y="395.2" fill="#88c0d0">│</text>
+<text x="620.8" y="395.2" fill="#88c0d0">│</text>
+<text x="629.2" y="395.2" fill="#4c566a">│</text>
+<text x="637.6" y="395.2" fill="#929eb2">Interconnect / NoC</text>
+<text x="814.0" y="395.2" fill="#eceff4">2x 2D Torus NoC + 100GbE</text>
+<text x="1150.0" y="395.2" fill="#4c566a">│</text>
+<text x="16.0" y="412.2" fill="#88c0d0">│</text>
+<text x="66.4" y="412.2" fill="#eceff4">Tensix (64 active)</text>
+<text x="234.4" y="412.2" fill="#4c566a">░░</text>
+<text x="259.6" y="412.2" fill="#929eb2">Harvested</text>
+<text x="352.0" y="412.2" fill="#81a1c1">▓</text>
+<text x="377.2" y="412.2" fill="#81a1c1">GDDR6 (12ch)</text>
+<text x="620.8" y="412.2" fill="#88c0d0">│</text>
+<text x="629.2" y="412.2" fill="#4c566a">│</text>
+<text x="637.6" y="412.2" fill="#929eb2">Matrix Precision</text>
+<text x="814.0" y="412.2" fill="#eceff4">FP32 / TF32 / FP16 / BF16 / BFP8 / INT8</text>
+<text x="1150.0" y="412.2" fill="#4c566a">│</text>
+<text x="16.0" y="429.2" fill="#88c0d0">│</text>
+<text x="41.2" y="429.2" fill="#b48ead">▲</text>
+<text x="66.4" y="429.2" fill="#eceff4">ARC Telemetry Core</text>
+<text x="234.4" y="429.2" fill="#81a1c1">◉</text>
+<text x="259.6" y="429.2" fill="#eceff4">PCIe Endpoint</text>
+<text x="385.6" y="429.2" fill="#a3be8c">◈ 16x Eth</text>
+<text x="620.8" y="429.2" fill="#88c0d0">│</text>
+<text x="629.2" y="429.2" fill="#4c566a">│</text>
+<text x="637.6" y="429.2" fill="#929eb2">Host Interface</text>
+<text x="814.0" y="429.2" fill="#eceff4">PCIe Gen4 x16 (Dual ASIC)</text>
+<text x="1150.0" y="429.2" fill="#4c566a">│</text>
+<text x="16.0" y="446.2" fill="#88c0d0">│</text>
+<text x="620.8" y="446.2" fill="#88c0d0">│</text>
+<text x="629.2" y="446.2" fill="#4c566a">│</text>
+<text x="1150.0" y="446.2" fill="#4c566a">│</text>
+<text x="16.0" y="463.2" fill="#88c0d0">╰───────────────────────────────────────────────────────────────────────╯</text>
+<text x="629.2" y="463.2" fill="#4c566a">╰─────────────────────────────────────────────────────────────╯</text>
+<text x="16.0" y="480.2" fill="#4c566a">╭</text>
+<text x="32.8" y="480.2" fill="#8fbcbb" font-weight="700">TT2 Clock Domains &amp; Sensor Binding</text>
+<text x="326.8" y="480.2" fill="#4c566a">───────────────────────────────────╮╭</text>
+<text x="646.0" y="480.2" fill="#8fbcbb" font-weight="700">Raw /sys/class/tenstorrent/tenstorrent!2/*</text>
+<text x="1007.2" y="480.2" fill="#4c566a">─────────────────╮</text>
+<text x="16.0" y="497.2" fill="#4c566a">│</text>
+<text x="24.4" y="497.2" fill="#a3be8c">AI Clock (AICLK)</text>
+<text x="234.4" y="497.2" fill="#eceff4" font-weight="700">947 MHz (nominal max 1000 MHz)</text>
+<text x="620.8" y="497.2" fill="#4c566a">││</text>
+<text x="637.6" y="497.2" fill="#81a1c1">tt_aiclk</text>
+<text x="830.8" y="497.2" fill="#eceff4">947</text>
+<text x="1150.0" y="497.2" fill="#4c566a">│</text>
+<text x="16.0" y="514.2" fill="#4c566a">│</text>
+<text x="24.4" y="514.2" fill="#929eb2">AXI Bus Clock (AXICLK)</text>
+<text x="234.4" y="514.2" fill="#eceff4">1000 MHz</text>
+<text x="620.8" y="514.2" fill="#4c566a">││</text>
+<text x="637.6" y="514.2" fill="#81a1c1">tt_arcclk</text>
+<text x="830.8" y="514.2" fill="#eceff4">700</text>
+<text x="1150.0" y="514.2" fill="#4c566a">│</text>
+<text x="16.0" y="531.2" fill="#4c566a">│</text>
+<text x="24.4" y="531.2" fill="#929eb2">ARC Mgmt Clock (ARCCLK)</text>
+<text x="234.4" y="531.2" fill="#eceff4">700 MHz</text>
+<text x="620.8" y="531.2" fill="#4c566a">││</text>
+<text x="637.6" y="531.2" fill="#81a1c1">tt_axiclk</text>
+<text x="830.8" y="531.2" fill="#eceff4">1000</text>
+<text x="1150.0" y="531.2" fill="#4c566a">│</text>
+<text x="16.0" y="548.2" fill="#4c566a">│</text>
+<text x="24.4" y="548.2" fill="#929eb2">Board Serial Number</text>
+<text x="234.4" y="548.2" fill="#88c0d0">010001402298B4C1</text>
+<text x="620.8" y="548.2" fill="#4c566a">││</text>
+<text x="637.6" y="548.2" fill="#81a1c1">tt_card_type</text>
+<text x="830.8" y="548.2" fill="#eceff4">n300</text>
+<text x="1150.0" y="548.2" fill="#4c566a">│</text>
+<text x="16.0" y="565.2" fill="#4c566a">│</text>
+<text x="24.4" y="565.2" fill="#929eb2">Device Node / DevID</text>
+<text x="234.4" y="565.2" fill="#eceff4">/dev/tenstorrent/2 (char 234:2)</text>
+<text x="620.8" y="565.2" fill="#4c566a">││</text>
+<text x="637.6" y="565.2" fill="#81a1c1">tt_serial</text>
+<text x="830.8" y="565.2" fill="#eceff4">010001402298B4C1</text>
+<text x="1150.0" y="565.2" fill="#4c566a">│</text>
+<text x="16.0" y="582.2" fill="#4c566a">│</text>
+<text x="24.4" y="582.2" fill="#929eb2">Hwmon Sensor Path</text>
+<text x="234.4" y="582.2" fill="#eceff4">/sys/class/hwmon/hwmon7</text>
+<text x="620.8" y="582.2" fill="#4c566a">││</text>
+<text x="637.6" y="582.2" fill="#81a1c1">tt_fw_bundle_ver</text>
+<text x="830.8" y="582.2" fill="#eceff4">80.18.1.0</text>
+<text x="1150.0" y="582.2" fill="#4c566a">│</text>
+<text x="16.0" y="599.2" fill="#4c566a">│</text>
+<text x="620.8" y="599.2" fill="#4c566a">││</text>
+<text x="637.6" y="599.2" fill="#81a1c1">tt_arc_fw_ver</text>
+<text x="830.8" y="599.2" fill="#eceff4">2.18.0.0</text>
+<text x="1150.0" y="599.2" fill="#4c566a">│</text>
+<text x="16.0" y="616.2" fill="#4c566a">│</text>
+<text x="620.8" y="616.2" fill="#4c566a">││</text>
+<text x="1150.0" y="616.2" fill="#4c566a">│</text>
+<text x="16.0" y="633.2" fill="#4c566a">│</text>
+<text x="620.8" y="633.2" fill="#4c566a">││</text>
+<text x="1150.0" y="633.2" fill="#4c566a">│</text>
+<text x="16.0" y="650.2" fill="#4c566a">│</text>
+<text x="620.8" y="650.2" fill="#4c566a">││</text>
+<text x="1150.0" y="650.2" fill="#4c566a">│</text>
+<text x="16.0" y="667.2" fill="#4c566a">╰───────────────────────────────────────────────────────────────────────╯╰─────────────────────────────────────────────────────────────╯</text>
+<text x="24.4" y="684.2" fill="#242933" font-weight="700">1-8/Tab</text>
+<text x="100.0" y="684.2" fill="#929eb2">View</text>
+<text x="150.4" y="684.2" fill="#242933" font-weight="700">↑↓/Click</text>
+<text x="234.4" y="684.2" fill="#929eb2">Card</text>
+<text x="284.8" y="684.2" fill="#242933" font-weight="700">t/c</text>
+<text x="326.8" y="684.2" fill="#929eb2">Theme</text>
+<text x="385.6" y="684.2" fill="#242933" font-weight="700">+/-</text>
+<text x="427.6" y="684.2" fill="#929eb2">Hz</text>
+<text x="461.2" y="684.2" fill="#242933" font-weight="700">Space</text>
+<text x="520.0" y="684.2" fill="#929eb2">Pause</text>
+<text x="578.8" y="684.2" fill="#242933" font-weight="700">W</text>
+<text x="604.0" y="684.2" fill="#929eb2">Rec</text>
+<text x="646.0" y="684.2" fill="#242933" font-weight="700">s</text>
+<text x="671.2" y="684.2" fill="#929eb2">JSON</text>
+<text x="721.6" y="684.2" fill="#242933" font-weight="700">?</text>
+<text x="746.8" y="684.2" fill="#929eb2">Help</text>
+<text x="797.2" y="684.2" fill="#242933" font-weight="700">q</text>
+<text x="822.4" y="684.2" fill="#929eb2">Quit</text>
+</svg>

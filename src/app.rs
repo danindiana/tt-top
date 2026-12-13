@@ -685,6 +685,9 @@ impl App {
     pub fn handle_mouse(&mut self, mouse: MouseEvent) {
         if self.modal != Modal::None {
             if matches!(mouse.kind, MouseEventKind::Down(MouseButton::Left)) {
+                if let Modal::ThemePicker { original, .. } = self.modal {
+                    self.theme_id = original;
+                }
                 self.modal = Modal::None;
             }
             return;

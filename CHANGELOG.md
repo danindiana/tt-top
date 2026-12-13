@@ -2,6 +2,21 @@
 
 All notable changes to **`tt-top`** are documented in this file.
 
+## [0.2.1] - 2026-12-13
+
+### Added
+- **Live TUI Screenshot Gallery** (`screenshots/`): 8 pixel-accurate vector SVG screenshots captured directly from Ratatui (`cargo run --example render_screenshots`), showcasing all 8 built-in color schemes and tabs.
+- **Single-`curl` Installer** (`install.sh`) with SHA256 checksum verification, custom `TT_TOP_INSTALL_DIR` / `TT_TOP_VERSION` overrides, and automatic `cargo install` fallback.
+- **Automated Release Workflow** (`.github/workflows/release.yml`) packaging `tt-top-linux-x86_64.tar.gz` and `SHA256SUMS` on `v*` tags.
+
+### Fixed (Adversarial Sweep #2)
+- Grouped Prometheus `/metrics` metric families strictly per Prometheus 0.0.4 exposition spec (no interleaved `# HELP` blocks), added `\n` label escaping, query-string stripping, `HEAD` support, and `405 Method Not Allowed` for non-GET/HEAD requests.
+- Made `UserConfig::save()` atomic via temp-file + `rename` and added `UserConfig::sanitize()` to clamp invalid/NaN values on load.
+- Added parent directory creation and RFC 4180 CSV quoting/escaping in `FlightRecorder`.
+- Fixed exact clickable tab hitbox alignment by explicitly setting zero tab padding on Ratatui `Tabs` (also freeing 16 horizontal cols for narrower terminals).
+- Added proper IPv6 address formatting (`std::net::Ipv6Addr`) for `/proc/net/tcp6` listening sockets and responsive 2-col/3-col PCIe layout for 80-col terminals.
+- Fixed Theme Picker modal click-dismiss to cleanly restore the original theme instead of leaving previewed colors unlogged.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added

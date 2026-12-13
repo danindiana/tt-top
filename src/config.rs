@@ -55,9 +55,29 @@ impl UserConfig {
         let Ok(raw) = fs::read_to_string(&path) else {
             return Self::default();
         };
-        toml::from_str(&raw).unwrap_or_default()
+        let mut cfg: Self = toml::from_str(&raw).unwrap_or_default();
+        cfg.sanitize();
+        cfg
     }
 
+    pub fn sanitize(&mut self) {
+        self.poll_interval_ms = self.poll_interval_ms.clamp(50, 10_000);
+        if !self.kwh_rate_usd.is_finite() || self.kwh_rate_usd < 0.0 {
+            self.kwh_rate_usd = 0.15;
+        }
+        if !self.warn_temp_margin_c.is_finite() {
+            self.warn_temp_margin_c = 5.0;
+        } else {
+            self.warn_temp_margin_c = self.warn_temp_margin_c.clamp(1.0, 30.0);
+        }
+        if !self.warn_power_pct.is_finite() {
+            self.warn_power_pct = 90.0;
+        } else {
+            self.warn_power_pct = self.warn_power_pct.clamp(50.0, 100.0);
+        }
+    }
+
+    /// Atomically persists config via temp-file + rename to avoid corruption across concurrent sessions.
     pub fn save(&self) -> std::io::Result<PathBuf> {
         let path = Self::config_path().ok_or_else(|| {
             std::io::Error::new(std::io::ErrorKind::NotFound, "HOME/XDG_CONFIG_HOME unset")
@@ -66,7 +86,9 @@ impl UserConfig {
             fs::create_dir_all(parent)?;
         }
         let content = toml::to_string_pretty(self).map_err(std::io::Error::other)?;
-        fs::write(&path, content)?;
+        let tmp_path = path.with_extension(format!("toml.tmp.{}", std::process::id()));
+        fs::write(&tmp_path, content)?;
+        fs::rename(&tmp_path, &path)?;
         Ok(path)
     }
 

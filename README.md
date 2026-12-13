@@ -7,7 +7,7 @@
 **Cool, utilitarian, and exhaustive terminal hardware monitor for Tenstorrent AI accelerators — built in Rust with [Ratatui](https://ratatui.rs/).**
 
 [![CI](https://github.com/danindiana/tt-top/actions/workflows/ci.yml/badge.svg)](https://github.com/danindiana/tt-top/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/Version-0.2.0-00e6d8)](./CHANGELOG.md)
+[![Release](https://img.shields.io/badge/Version-0.2.1-00e6d8)](./CHANGELOG.md)
 [![Rust](https://img.shields.io/badge/Rust-1.88%2B%20(Edition%202024)-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![Ratatui](https://img.shields.io/badge/Ratatui-0.30.2-00d4c8?logo=rust&logoColor=white)](https://ratatui.rs/)
 [![Tenstorrent Silicon](https://img.shields.io/badge/Tenstorrent-Grayskull%20%7C%20Wormhole%20%7C%20Blackhole-00b8b0)](https://tenstorrent.com/)
@@ -24,7 +24,8 @@
 ## Table of Contents
 
 - [Why `tt-top`?](#why-tt-top)
-- [Interface Overview](#interface-overview)
+- [Quick Install (Single `curl`)](#quick-install-single-curl)
+- [Live TUI Screenshots & Color Theme Gallery](#live-tui-screenshots--color-theme-gallery)
 - [Exhaustive Telemetry Coverage](#exhaustive-telemetry-coverage)
 - [Color Schemes](#color-schemes)
 - [The 8 Interactive TUI Views](#the-8-interactive-tui-views)
@@ -56,11 +57,71 @@ Running inference, training, or kernel bring-up on **Tenstorrent Grayskull (`e75
 
 ---
 
-## Interface Overview
+## Quick Install (Single `curl`)
 
+Install the latest Linux binary (with SHA256 verification and automatic Cargo fallback) in one command:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/danindiana/tt-top/main/install.sh | sh
+```
+
+Optional overrides:
+```bash
+# Pin a specific version or custom destination directory
+TT_TOP_VERSION=v0.2.0 TT_TOP_INSTALL_DIR=~/.local/bin \
+  curl -fsSL https://raw.githubusercontent.com/danindiana/tt-top/main/install.sh | sh
+```
+
+---
+
+## Live TUI Screenshots & Color Theme Gallery
+
+Every screenshot below is **captured directly from `tt-top`'s live Ratatui 0.30 renderer** (`cargo run --example render_screenshots`) — showcasing all **8 built-in color schemes** and key interactive tabs. See [`screenshots/`](./screenshots/README.md) for the full gallery.
+
+### Tab 1 — Overview · `Tenstorrent Teal` (`--theme tenstorrent`)
 <p align="center">
-  <img src="./diagrams/tui-layout.svg" alt="tt-top TUI Wireframe and 6-View Architecture" width="100%" />
+  <img src="./screenshots/01-overview-tenstorrent.svg" alt="tt-top Tab 1 Overview — Tenstorrent Teal" width="100%" />
 </p>
+
+### Tab 3 — Filling Tensix Core Squares & Locked Core Inspector · `Cyberpunk Neon` (`--theme cyberpunk`)
+<p align="center">
+  <img src="./screenshots/02-tensix-cyberpunk.svg" alt="tt-top Tab 3 Tensix Core Squares — Cyberpunk Neon" width="100%" />
+</p>
+
+### Tab 2 — Telemetry 4-Panel Braille Fleet Overlay · `Dracula Night` (`--theme dracula`)
+<p align="center">
+  <img src="./screenshots/03-telemetry-dracula.svg" alt="tt-top Tab 2 Telemetry Fleet Overlay — Dracula Night" width="100%" />
+</p>
+
+### Tab 5 — PCIe Link Health & Live Bus Topology Tree · `VT220 Amber Scope` (`--theme amber`)
+<p align="center">
+  <img src="./screenshots/04-pcie-amber.svg" alt="tt-top Tab 5 PCIe Topology Tree — VT220 Amber Scope" width="100%" />
+</p>
+
+### Tab 6 — Net/Sys (Host NICs, RX/TX Scope, Sockets, CPU & Chassis Thermals) · `CRT Green Phosphor` (`--theme phosphor`)
+<p align="center">
+  <img src="./screenshots/05-netsys-phosphor.svg" alt="tt-top Tab 6 Net/Sys — CRT Green Phosphor" width="100%" />
+</p>
+
+<details>
+<summary><b>View 3 more screenshots (Silicon Die in Nord · Theme Picker in Gruvbox · Procs/KMD in High-Contrast)</b></summary>
+
+#### Tab 4 — Silicon Die Floorplan & Firmware Manifest · `Arctic Nord` (`--theme nord`)
+<p align="center">
+  <img src="./screenshots/06-silicon-nord.svg" alt="tt-top Tab 4 Silicon — Arctic Nord" width="100%" />
+</p>
+
+#### Interactive Live-Preview Theme Picker Modal (`c`) · `Gruvbox Dark` (`--theme gruvbox`)
+<p align="center">
+  <img src="./screenshots/07-theme-picker-gruvbox.svg" alt="tt-top Theme Picker Modal — Gruvbox Dark" width="100%" />
+</p>
+
+#### Tab 7 — Active Processes, `tt-metal` Watcher & `tt-kmd` Parameters · `High-Contrast Mono` (`--theme high-contrast`)
+<p align="center">
+  <img src="./screenshots/08-procs-high-contrast.svg" alt="tt-top Tab 7 Procs/KMD — High-Contrast Mono" width="100%" />
+</p>
+
+</details>
 
 ---
 
@@ -130,27 +191,23 @@ Running inference, training, or kernel bring-up on **Tenstorrent Grayskull (`e75
 
 ## Installation & Building
 
-### Prerequisites
+### Option 1: Single-`curl` Installer (Recommended)
 
-- **Rust 1.88+** (Edition 2024) — install via [rustup.rs](https://rustup.rs/)
-- **Linux** with the official [`tt-kmd`](https://github.com/tenstorrent/tt-kmd) kernel module loaded *(or run anywhere with `--demo` without hardware!)*
+```bash
+curl -fsSL https://raw.githubusercontent.com/danindiana/tt-top/main/install.sh | sh
+```
 
-### Build from Source
+Downloads the prebuilt Linux release tarball from GitHub Releases, verifies its `SHA256SUMS` checksum, installs into `/usr/local/bin` (if writable) or `~/.local/bin`, and automatically falls back to `cargo install` if a prebuilt archive is unavailable for your CPU architecture.
+
+### Option 2: Build from Source
+
+**Prerequisites**: Rust **1.88+** (Edition 2024, via [rustup.rs](https://rustup.rs/)) on Linux with [`tt-kmd`](https://github.com/tenstorrent/tt-kmd) loaded *(or run anywhere with `--demo`!)*.
 
 ```bash
 git clone https://github.com/danindiana/tt-top.git
 cd tt-top
 cargo build --release
-```
-
-The optimized LTO binary is created at `./target/release/tt-top`.
-
-### Install to PATH
-
-```bash
 cargo install --path .
-# or copy the release binary directly:
-sudo install -m 755 target/release/tt-top /usr/local/bin/tt-top
 ```
 
 ### Permissions Note

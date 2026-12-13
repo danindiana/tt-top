@@ -1,0 +1,366 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 1175 702" width="1175" height="702">
+<defs><style>text { font-family: 'JetBrains Mono', 'Fira Code', 'DejaVu Sans Mono', 'Liberation Mono', monospace; font-size: 13.4px; white-space: pre; }</style></defs>
+<rect x="1" y="1" width="1173" height="700" rx="12" fill="#0b1016" stroke="#00d4c8" stroke-width="1.6"/>
+<path d="M 13 1 H 1162 Q 1174 1 1174 13 V 32 H 1 V 13 Q 1 1 13 1 Z" fill="#0e222a"/>
+<circle cx="20" cy="17" r="5.5" fill="#ff5f56"/><circle cx="38" cy="17" r="5.5" fill="#ffbd2e"/><circle cx="56" cy="17" r="5.5" fill="#27c93f"/>
+<text x="587.5" y="21" text-anchor="middle" fill="#e2ecf2" font-size="12" font-weight="700">tt-top --theme tenstorrent  (Tab 1: Overview)</text>
+<rect x="16.0" y="42.0" width="1142.8" height="17.0" fill="#0e222a"/>
+<rect x="16.0" y="59.0" width="8.8" height="17.0" fill="#0e222a"/>
+<rect x="24.4" y="59.0" width="84.3" height="17.0" fill="#00d4c8"/>
+<rect x="108.4" y="59.0" width="8.8" height="17.0" fill="#0e222a"/>
+<rect x="116.8" y="59.0" width="50.8" height="17.0" fill="#ffbe3e"/>
+<rect x="167.2" y="59.0" width="8.8" height="17.0" fill="#0e222a"/>
+<rect x="175.6" y="59.0" width="109.5" height="17.0" fill="#1c2a34"/>
+<rect x="284.8" y="59.0" width="874.0" height="17.0" fill="#0e222a"/>
+<rect x="16.0" y="76.0" width="1142.8" height="17.0" fill="#0e222a"/>
+<rect x="16.0" y="93.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="110.0" width="8.8" height="17.0" fill="#111922"/>
+<rect x="24.4" y="110.0" width="101.2" height="17.0" fill="#00d4c8"/>
+<rect x="125.2" y="110.0" width="1033.5" height="17.0" fill="#111922"/>
+<rect x="16.0" y="127.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="144.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="161.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="178.0" width="8.8" height="17.0" fill="#111922"/>
+<rect x="24.4" y="178.0" width="1126.0" height="17.0" fill="#14424c"/>
+<rect x="1150.0" y="178.0" width="8.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="195.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="212.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="229.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="246.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="263.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="280.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="297.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="314.0" width="118.0" height="17.0" fill="#111922"/>
+<rect x="133.6" y="314.0" width="92.8" height="17.0" fill="#1c2a34"/>
+<rect x="226.0" y="314.0" width="193.6" height="17.0" fill="#ffbe3e"/>
+<rect x="419.2" y="314.0" width="109.5" height="17.0" fill="#1c2a34"/>
+<rect x="528.4" y="314.0" width="630.4" height="17.0" fill="#111922"/>
+<rect x="16.0" y="331.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="348.0" width="118.0" height="17.0" fill="#111922"/>
+<rect x="133.6" y="348.0" width="118.0" height="17.0" fill="#1c2a34"/>
+<rect x="251.2" y="348.0" width="17.2" height="17.0" fill="#00d4c8"/>
+<rect x="268.0" y="348.0" width="260.8" height="17.0" fill="#1c2a34"/>
+<rect x="528.4" y="348.0" width="630.4" height="17.0" fill="#111922"/>
+<rect x="16.0" y="365.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="382.0" width="118.0" height="17.0" fill="#111922"/>
+<rect x="133.6" y="382.0" width="395.2" height="17.0" fill="#1c2a34"/>
+<rect x="528.4" y="382.0" width="630.4" height="17.0" fill="#111922"/>
+<rect x="16.0" y="399.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="416.0" width="118.0" height="17.0" fill="#111922"/>
+<rect x="133.6" y="416.0" width="143.2" height="17.0" fill="#1c2a34"/>
+<rect x="276.4" y="416.0" width="118.0" height="17.0" fill="#a888ff"/>
+<rect x="394.0" y="416.0" width="134.8" height="17.0" fill="#1c2a34"/>
+<rect x="528.4" y="416.0" width="630.4" height="17.0" fill="#111922"/>
+<rect x="16.0" y="433.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="450.0" width="118.0" height="17.0" fill="#111922"/>
+<rect x="133.6" y="450.0" width="109.5" height="17.0" fill="#1c2a34"/>
+<rect x="242.8" y="450.0" width="185.2" height="17.0" fill="#56c4ff"/>
+<rect x="427.6" y="450.0" width="101.2" height="17.0" fill="#1c2a34"/>
+<rect x="528.4" y="450.0" width="630.4" height="17.0" fill="#111922"/>
+<rect x="16.0" y="467.0" width="370.0" height="17.0" fill="#111922"/>
+<rect x="394.0" y="467.0" width="764.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="484.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="501.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="518.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="535.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="552.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="569.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="586.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="603.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="620.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="637.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="654.0" width="1142.8" height="17.0" fill="#111922"/>
+<rect x="16.0" y="671.0" width="76.0" height="17.0" fill="#00d4c8"/>
+<rect x="91.6" y="671.0" width="50.8" height="17.0" fill="#0e222a"/>
+<rect x="142.0" y="671.0" width="84.3" height="17.0" fill="#00d4c8"/>
+<rect x="226.0" y="671.0" width="50.8" height="17.0" fill="#0e222a"/>
+<rect x="276.4" y="671.0" width="42.4" height="17.0" fill="#00d4c8"/>
+<rect x="318.4" y="671.0" width="59.2" height="17.0" fill="#0e222a"/>
+<rect x="377.2" y="671.0" width="42.4" height="17.0" fill="#00d4c8"/>
+<rect x="419.2" y="671.0" width="34.0" height="17.0" fill="#0e222a"/>
+<rect x="452.8" y="671.0" width="59.2" height="17.0" fill="#00d4c8"/>
+<rect x="511.6" y="671.0" width="59.2" height="17.0" fill="#0e222a"/>
+<rect x="570.4" y="671.0" width="25.6" height="17.0" fill="#00d4c8"/>
+<rect x="595.6" y="671.0" width="42.4" height="17.0" fill="#0e222a"/>
+<rect x="637.6" y="671.0" width="25.6" height="17.0" fill="#00d4c8"/>
+<rect x="662.8" y="671.0" width="50.8" height="17.0" fill="#0e222a"/>
+<rect x="713.2" y="671.0" width="25.6" height="17.0" fill="#00d4c8"/>
+<rect x="738.4" y="671.0" width="50.8" height="17.0" fill="#0e222a"/>
+<rect x="788.8" y="671.0" width="25.6" height="17.0" fill="#00d4c8"/>
+<rect x="814.0" y="671.0" width="344.8" height="17.0" fill="#0e222a"/>
+<rect x="133.6" y="314.0" width="92.7" height="17.0" fill="#ffbe3e"/>
+<rect x="133.6" y="348.0" width="117.9" height="17.0" fill="#00d4c8"/>
+<rect x="133.6" y="382.0" width="92.7" height="17.0" fill="#ffc44a"/>
+<rect x="133.6" y="416.0" width="143.1" height="17.0" fill="#a888ff"/>
+<rect x="394.0" y="416.0" width="109.5" height="17.0" fill="#a888ff"/>
+<rect x="133.6" y="450.0" width="109.5" height="17.0" fill="#56c4ff"/>
+<rect x="427.6" y="450.0" width="33.9" height="17.0" fill="#56c4ff"/>
+<rect x="553.6" y="486.1" width="75.9" height="14.9" fill="#56c4ff"/>
+<rect x="629.2" y="484.0" width="25.5" height="17.0" fill="#56c4ff"/>
+<rect x="654.4" y="486.1" width="8.7" height="14.9" fill="#56c4ff"/>
+<rect x="662.8" y="492.5" width="84.3" height="8.5" fill="#56c4ff"/>
+<rect x="746.8" y="488.2" width="117.9" height="12.8" fill="#56c4ff"/>
+<rect x="864.4" y="494.6" width="42.3" height="6.4" fill="#56c4ff"/>
+<rect x="906.4" y="492.5" width="33.9" height="8.5" fill="#56c4ff"/>
+<rect x="553.6" y="501.0" width="386.7" height="17.0" fill="#56c4ff"/>
+<rect x="553.6" y="518.0" width="386.7" height="17.0" fill="#56c4ff"/>
+<text x="16.0" y="55.2" fill="#00d4c8">╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮</text>
+<text x="16.0" y="72.2" fill="#00d4c8">│</text>
+<text x="32.8" y="72.2" fill="#0b1016" font-weight="700">◆ TT-TOP</text>
+<text x="125.2" y="72.2" fill="#0b1016" font-weight="700">DEMO</text>
+<text x="184.0" y="72.2" fill="#e2ecf2">2.0Hz·500ms</text>
+<text x="293.2" y="72.2" fill="#7e96a4">│</text>
+<text x="310.0" y="72.2" fill="#00e6d8" font-weight="700">tt-lab-sim01</text>
+<text x="419.2" y="72.2" fill="#7e96a4">│</text>
+<text x="436.0" y="72.2" fill="#56b2ff">tt-kmd v1.33</text>
+<text x="545.2" y="72.2" fill="#7e96a4">│</text>
+<text x="562.0" y="72.2" fill="#e2ecf2" font-weight="700">Cards:4</text>
+<text x="629.2" y="72.2" fill="#7e96a4">│</text>
+<text x="646.0" y="72.2" fill="#2ed88a" font-weight="700">389.4W/726W</text>
+<text x="746.8" y="72.2" fill="#7e96a4">│</text>
+<text x="763.6" y="72.2" fill="#ffbe3e" font-weight="700">62.2°C</text>
+<text x="822.4" y="72.2" fill="#7e96a4">│ Theme:</text>
+<text x="898.0" y="72.2" fill="#00d4c8" font-weight="700">[Tenstorrent Teal]</text>
+<text x="1057.6" y="72.2" fill="#7e96a4">│</text>
+<text x="1074.4" y="72.2" fill="#e2ecf2">17:26:02</text>
+<text x="1150.0" y="72.2" fill="#00d4c8">│</text>
+<text x="16.0" y="89.2" fill="#00d4c8">╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
+<text x="16.0" y="106.2" fill="#264854">╭</text>
+<text x="32.8" y="106.2" fill="#00e6d8" font-weight="700">Views [1-8 / Tab / Click]</text>
+<text x="251.2" y="106.2" fill="#264854">───────────────────────────────────────────────────────────────────────────────────────────────────────────╮</text>
+<text x="16.0" y="123.2" fill="#264854">│</text>
+<text x="32.8" y="123.2" fill="#0b1016" font-weight="700">1 Overview</text>
+<text x="125.2" y="123.2" fill="#7e96a4">│ 2 Telemetry │ 3 Tensix │ 4 Silicon │ 5 PCIe │ 6 Net/Sys │ 7 Procs/KMD │ 8 Alerts</text>
+<text x="1150.0" y="123.2" fill="#264854">│</text>
+<text x="16.0" y="140.2" fill="#264854">╰─────────────────────────────────────────────────────────────────────────────────────────</text>
+<text x="780.4" y="140.2" fill="#56b2ff">Selected: TT0 e150 (Grayskull) [←/→ or ↑/↓]</text>
+<text x="1150.0" y="140.2" fill="#264854">╯</text>
+<text x="16.0" y="157.2" fill="#00d4c8">╭</text>
+<text x="32.8" y="157.2" fill="#00e6d8" font-weight="700">Tenstorrent Fleet Summary (4 Devices) [Click row or ↑/↓]</text>
+<text x="511.6" y="157.2" fill="#00d4c8">────────────────────────────────────────────────────────────────────────────╮</text>
+<text x="16.0" y="174.2" fill="#00d4c8">│</text>
+<text x="24.4" y="174.2" fill="#00e6d8" font-weight="700">ID</text>
+<text x="91.6" y="174.2" fill="#00e6d8" font-weight="700">Card</text>
+<text x="175.6" y="174.2" fill="#00e6d8" font-weight="700">Arch</text>
+<text x="268.0" y="174.2" fill="#00e6d8" font-weight="700">Status</text>
+<text x="360.4" y="174.2" fill="#00e6d8" font-weight="700">Temp</text>
+<text x="436.0" y="174.2" fill="#00e6d8" font-weight="700">Power / TDP</text>
+<text x="553.6" y="174.2" fill="#00e6d8" font-weight="700">Current</text>
+<text x="629.2" y="174.2" fill="#00e6d8" font-weight="700">VCore</text>
+<text x="704.8" y="174.2" fill="#00e6d8" font-weight="700">AICLK</text>
+<text x="797.2" y="174.2" fill="#00e6d8" font-weight="700">PCIe Link</text>
+<text x="906.4" y="174.2" fill="#00e6d8" font-weight="700">Procs</text>
+<text x="1007.2" y="174.2" fill="#00e6d8" font-weight="700">BDF</text>
+<text x="1150.0" y="174.2" fill="#00d4c8">│</text>
+<text x="16.0" y="191.2" fill="#00d4c8">│</text>
+<text x="24.4" y="191.2" fill="#f5ffff" font-weight="700">▶ TT0</text>
+<text x="91.6" y="191.2" fill="#f5ffff" font-weight="700">e150</text>
+<text x="175.6" y="191.2" fill="#f5ffff" font-weight="700">Grayskull</text>
+<text x="268.0" y="191.2" fill="#f5ffff" font-weight="700">ACTIVE</text>
+<text x="360.4" y="191.2" fill="#f5ffff" font-weight="700">53.8°C</text>
+<text x="436.0" y="191.2" fill="#f5ffff" font-weight="700">59.6 / 170W</text>
+<text x="553.6" y="191.2" fill="#f5ffff" font-weight="700">71.2A</text>
+<text x="629.2" y="191.2" fill="#f5ffff" font-weight="700">0.879V</text>
+<text x="704.8" y="191.2" fill="#f5ffff" font-weight="700">1008 MHz</text>
+<text x="797.2" y="191.2" fill="#f5ffff" font-weight="700">Gen4 x16</text>
+<text x="906.4" y="191.2" fill="#f5ffff" font-weight="700">1 (42010)</text>
+<text x="1007.2" y="191.2" fill="#f5ffff" font-weight="700">0000:01:00.0</text>
+<text x="1150.0" y="191.2" fill="#00d4c8">│</text>
+<text x="16.0" y="208.2" fill="#00d4c8">│</text>
+<text x="41.2" y="208.2" fill="#e2ecf2">TT1</text>
+<text x="91.6" y="208.2" fill="#e2ecf2">e75</text>
+<text x="175.6" y="208.2" fill="#e2ecf2">Grayskull</text>
+<text x="268.0" y="208.2" fill="#2ed88a" font-weight="700">ACTIVE</text>
+<text x="360.4" y="208.2" fill="#ffbe3e">53.9°C</text>
+<text x="436.0" y="208.2" fill="#2ed88a">31.9 / 56W</text>
+<text x="553.6" y="208.2" fill="#e2ecf2">43.2A</text>
+<text x="629.2" y="208.2" fill="#e2ecf2">0.760V</text>
+<text x="704.8" y="208.2" fill="#56c4ff">881 MHz</text>
+<text x="797.2" y="208.2" fill="#ffbe3e" font-weight="700">⚠ Gen3 x4</text>
+<text x="906.4" y="208.2" fill="#e2ecf2">1 (42010)</text>
+<text x="1007.2" y="208.2" fill="#e2ecf2">0000:10:00.0</text>
+<text x="1150.0" y="208.2" fill="#00d4c8">│</text>
+<text x="16.0" y="225.2" fill="#00d4c8">│</text>
+<text x="41.2" y="225.2" fill="#e2ecf2">TT2</text>
+<text x="91.6" y="225.2" fill="#e2ecf2">n300</text>
+<text x="175.6" y="225.2" fill="#e2ecf2">Wormhole</text>
+<text x="268.0" y="225.2" fill="#2ed88a" font-weight="700">ACTIVE</text>
+<text x="360.4" y="225.2" fill="#ffbe3e">62.2°C</text>
+<text x="436.0" y="225.2" fill="#ffbe3e">132.3 / 200W</text>
+<text x="553.6" y="225.2" fill="#e2ecf2">169.8A</text>
+<text x="629.2" y="225.2" fill="#e2ecf2">0.826V</text>
+<text x="704.8" y="225.2" fill="#56c4ff">947 MHz</text>
+<text x="797.2" y="225.2" fill="#2ed88a">Gen4 x16</text>
+<text x="906.4" y="225.2" fill="#e2ecf2">1 (42188)</text>
+<text x="1007.2" y="225.2" fill="#e2ecf2">0000:41:00.0</text>
+<text x="1150.0" y="225.2" fill="#00d4c8">│</text>
+<text x="16.0" y="242.2" fill="#00d4c8">│</text>
+<text x="41.2" y="242.2" fill="#e2ecf2">TT3</text>
+<text x="91.6" y="242.2" fill="#e2ecf2">p150</text>
+<text x="175.6" y="242.2" fill="#e2ecf2">Blackhole</text>
+<text x="268.0" y="242.2" fill="#2ed88a" font-weight="700">ACTIVE</text>
+<text x="360.4" y="242.2" fill="#2ed88a">56.1°C</text>
+<text x="436.0" y="242.2" fill="#2ed88a">165.6 / 300W</text>
+<text x="553.6" y="242.2" fill="#e2ecf2">200.2A</text>
+<text x="629.2" y="242.2" fill="#e2ecf2">0.860V</text>
+<text x="704.8" y="242.2" fill="#56c4ff">1181 MHz</text>
+<text x="797.2" y="242.2" fill="#2ed88a">Gen5 x16</text>
+<text x="906.4" y="242.2" fill="#e2ecf2">1 (42305)</text>
+<text x="1007.2" y="242.2" fill="#e2ecf2">0000:81:00.0</text>
+<text x="1150.0" y="242.2" fill="#00d4c8">│</text>
+<text x="16.0" y="259.2" fill="#00d4c8">│</text>
+<text x="1150.0" y="259.2" fill="#00d4c8">│</text>
+<text x="16.0" y="276.2" fill="#00d4c8">╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
+<text x="16.0" y="293.2" fill="#264854">╭</text>
+<text x="32.8" y="293.2" fill="#00e6d8" font-weight="700">TT0 e150 — Live Hardware Gauges</text>
+<text x="301.6" y="293.2" fill="#264854">────────────────────────────╮╭</text>
+<text x="562.0" y="293.2" fill="#00e6d8" font-weight="700">TT0 Real-Time Power &amp; Thermal Trace</text>
+<text x="864.4" y="293.2" fill="#264854">──────────────────────────────────╮</text>
+<text x="16.0" y="310.2" fill="#264854">│</text>
+<text x="536.8" y="310.2" fill="#264854">││</text>
+<text x="553.6" y="310.2" fill="#e2ecf2">132</text>
+<text x="578.8" y="310.2" fill="#7e96a4">│</text>
+<text x="662.8" y="310.2" fill="#00d4c8">⢀⣀⣀⣀⣀⠤⢄⣀⣀</text>
+<text x="1150.0" y="310.2" fill="#264854">│</text>
+<text x="16.0" y="327.2" fill="#264854">│</text>
+<text x="32.8" y="327.2" fill="#7e96a4" font-weight="700">ASIC TEMP</text>
+<text x="226.0" y="327.2" fill="#e2ecf2" font-weight="700">53.8°C / 75°C (Δ 21.2°C)</text>
+<text x="536.8" y="327.2" fill="#264854">││</text>
+<text x="578.8" y="327.2" fill="#7e96a4">│</text>
+<text x="604.0" y="327.2" fill="#00d4c8">⢀⣀⠤⠔⠒⠉⠉⠁</text>
+<text x="730.0" y="327.2" fill="#00d4c8">⠈⡆</text>
+<text x="1150.0" y="327.2" fill="#264854">│</text>
+<text x="16.0" y="344.2" fill="#264854">│</text>
+<text x="536.8" y="344.2" fill="#264854">││</text>
+<text x="578.8" y="344.2" fill="#7e96a4">│</text>
+<text x="587.2" y="344.2" fill="#00d4c8">⠒⠉⠁</text>
+<text x="738.4" y="344.2" fill="#00d4c8">⢱</text>
+<text x="1150.0" y="344.2" fill="#264854">│</text>
+<text x="16.0" y="361.2" fill="#264854">│</text>
+<text x="32.8" y="361.2" fill="#7e96a4" font-weight="700">BOARD PWR</text>
+<text x="251.2" y="361.2" fill="#e2ecf2" font-weight="700">59.6W / 170W (35%)</text>
+<text x="536.8" y="361.2" fill="#264854">││</text>
+<text x="553.6" y="361.2" fill="#e2ecf2">66</text>
+<text x="578.8" y="361.2" fill="#7e96a4">│</text>
+<text x="587.2" y="361.2" fill="#ff7656">⣀⣀⣀⣀⣀⣀⣀⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⢄⣀⣀⣀⣀⣀⡀</text>
+<text x="830.8" y="361.2" fill="#00d4c8">⣀</text>
+<text x="856.0" y="361.2" fill="#00d4c8">⢀⠔⠢⢄⣀</text>
+<text x="1116.4" y="361.2" fill="#00d4c8">⣀⣀⡀</text>
+<text x="1150.0" y="361.2" fill="#264854">│</text>
+<text x="16.0" y="378.2" fill="#264854">│</text>
+<text x="536.8" y="378.2" fill="#264854">││</text>
+<text x="578.8" y="378.2" fill="#7e96a4">│</text>
+<text x="822.4" y="378.2" fill="#ff7656">⠈⠉⠉⠉⠉⠒⠒⠒⠒⠒⠢⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠒⠒⠒⠒⠒⠊⠉⠉⠉⠁</text>
+<text x="1150.0" y="378.2" fill="#264854">│</text>
+<text x="16.0" y="395.2" fill="#264854">│</text>
+<text x="32.8" y="395.2" fill="#7e96a4" font-weight="700">CURRENT</text>
+<text x="251.2" y="395.2" fill="#e2ecf2" font-weight="700">71.2A / 300A (24%)</text>
+<text x="536.8" y="395.2" fill="#264854">││</text>
+<text x="578.8" y="395.2" fill="#7e96a4">│</text>
+<text x="1150.0" y="395.2" fill="#264854">│</text>
+<text x="16.0" y="412.2" fill="#264854">│</text>
+<text x="536.8" y="412.2" fill="#264854">││</text>
+<text x="553.6" y="412.2" fill="#e2ecf2">0</text>
+<text x="578.8" y="412.2" fill="#7e96a4">│</text>
+<text x="1150.0" y="412.2" fill="#264854">│</text>
+<text x="16.0" y="429.2" fill="#264854">│</text>
+<text x="32.8" y="429.2" fill="#7e96a4" font-weight="700">VCORE RAIL</text>
+<text x="276.4" y="429.2" fill="#e2ecf2" font-weight="700">879mV / 930mV</text>
+<text x="536.8" y="429.2" fill="#264854">││</text>
+<text x="578.8" y="429.2" fill="#7e96a4">└───────────────────────────────────────────────────────────────────</text>
+<text x="1150.0" y="429.2" fill="#264854">│</text>
+<text x="16.0" y="446.2" fill="#264854">│</text>
+<text x="536.8" y="446.2" fill="#264854">││</text>
+<text x="562.0" y="446.2" fill="#e2ecf2">old</text>
+<text x="839.2" y="446.2" fill="#e2ecf2">samples</text>
+<text x="1124.8" y="446.2" fill="#e2ecf2">now</text>
+<text x="1150.0" y="446.2" fill="#264854">│</text>
+<text x="16.0" y="463.2" fill="#264854">│</text>
+<text x="32.8" y="463.2" fill="#7e96a4" font-weight="700">AI CLOCK</text>
+<text x="242.8" y="463.2" fill="#e2ecf2" font-weight="700">1008 / 1202 MHz (84%)</text>
+<text x="536.8" y="463.2" fill="#264854">│╰───────────────────────────────────────────────────────────────────────╯</text>
+<text x="16.0" y="480.2" fill="#264854">│</text>
+<text x="32.8" y="480.2" fill="#7e96a4">Eff:</text>
+<text x="74.8" y="480.2" fill="#00d4c8" font-weight="700">16.9 MHz/W</text>
+<text x="167.2" y="480.2" fill="#7e96a4">│ V×I:</text>
+<text x="226.0" y="480.2" fill="#e2ecf2">62.6W</text>
+<text x="276.4" y="480.2" fill="#7e96a4">│</text>
+<text x="293.2" y="480.2" fill="#56b2ff">42–120W</text>
+<text x="360.4" y="480.2" fill="#7e96a4">│ ⚡</text>
+<text x="394.0" y="480.2" fill="#2ed88a">0.00Wh ($0.0000)</text>
+<text x="536.8" y="480.2" fill="#264854">│╭</text>
+<text x="562.0" y="480.2" fill="#00e6d8" font-weight="700">AICLK History (Now: 1008 MHz │ AXI: 900 MHz │ ARC: 675 MHz)</text>
+<text x="1066.0" y="480.2" fill="#264854">──────────╮</text>
+<text x="16.0" y="497.2" fill="#264854">│</text>
+<text x="536.8" y="497.2" fill="#264854">││</text>
+<text x="1150.0" y="497.2" fill="#264854">│</text>
+<text x="16.0" y="514.2" fill="#264854">│</text>
+<text x="536.8" y="514.2" fill="#264854">││</text>
+<text x="1150.0" y="514.2" fill="#264854">│</text>
+<text x="16.0" y="531.2" fill="#264854">│</text>
+<text x="536.8" y="531.2" fill="#264854">││</text>
+<text x="1150.0" y="531.2" fill="#264854">│</text>
+<text x="16.0" y="548.2" fill="#264854">╰─────────────────────────────────────────────────────────────╯╰───────────────────────────────────────────────────────────────────────╯</text>
+<text x="16.0" y="565.2" fill="#264854">╭</text>
+<text x="32.8" y="565.2" fill="#00e6d8" font-weight="700">TT0 Identity &amp; Hardware Summary</text>
+<text x="301.6" y="565.2" fill="#264854">────────────────────────────╮╭</text>
+<text x="562.0" y="565.2" fill="#00e6d8" font-weight="700">Active Tenstorrent Client Processes (3)</text>
+<text x="898.0" y="565.2" fill="#264854">──────────────────────────────╮</text>
+<text x="16.0" y="582.2" fill="#264854">│</text>
+<text x="24.4" y="582.2" fill="#7e96a4">Serial:</text>
+<text x="91.6" y="582.2" fill="#00d4c8" font-weight="700">010000361171A0FE</text>
+<text x="242.8" y="582.2" fill="#7e96a4">│</text>
+<text x="268.0" y="582.2" fill="#7e96a4">Dev:</text>
+<text x="310.0" y="582.2" fill="#e2ecf2">/dev/tenstorrent/0 (234:0)</text>
+<text x="536.8" y="582.2" fill="#264854">││</text>
+<text x="553.6" y="582.2" fill="#00d4c8" font-weight="700">PID 42010</text>
+<text x="646.0" y="582.2" fill="#2ed88a">[TT0,TT1]</text>
+<text x="730.0" y="582.2" fill="#56b2ff">4.60 GiB</text>
+<text x="814.0" y="582.2" fill="#e2ecf2">python3 -m tt_metal.demos.llama3_8b --de</text>
+<text x="1150.0" y="582.2" fill="#264854">│</text>
+<text x="16.0" y="599.2" fill="#264854">│</text>
+<text x="24.4" y="599.2" fill="#7e96a4">Silicon:</text>
+<text x="100.0" y="599.2" fill="#e2ecf2">Grayskull e150 (120 Tensix cores, 120 MiB L1 SRAM, 8</text>
+<text x="536.8" y="599.2" fill="#264854">││</text>
+<text x="553.6" y="599.2" fill="#00d4c8" font-weight="700">PID 42188</text>
+<text x="646.0" y="599.2" fill="#2ed88a">[TT2]</text>
+<text x="696.4" y="599.2" fill="#56b2ff">9.19 GiB</text>
+<text x="780.4" y="599.2" fill="#e2ecf2">ttnn-train --arch wormhole_b0 --mesh 1x2 --m</text>
+<text x="1150.0" y="599.2" fill="#264854">│</text>
+<text x="16.0" y="616.2" fill="#264854">│</text>
+<text x="24.4" y="616.2" fill="#7e96a4">Firmware:</text>
+<text x="108.4" y="616.2" fill="#56b2ff">Bundle 80.17.0.0 │ ARC 1.7.0.0 │ Flash 0.3.2.0</text>
+<text x="536.8" y="616.2" fill="#264854">││</text>
+<text x="553.6" y="616.2" fill="#00d4c8" font-weight="700">PID 42305</text>
+<text x="646.0" y="616.2" fill="#2ed88a">[TT3]</text>
+<text x="696.4" y="616.2" fill="#56b2ff">13.54 GiB</text>
+<text x="780.4" y="616.2" fill="#e2ecf2">vllm-tt serve Qwen2.5-32B-FP8 --device black</text>
+<text x="1150.0" y="616.2" fill="#264854">│</text>
+<text x="16.0" y="633.2" fill="#264854">│</text>
+<text x="24.4" y="633.2" fill="#7e96a4">PCIe:</text>
+<text x="74.8" y="633.2" fill="#2ed88a">Gen4 x16 (31.5/31.5 GB/s) │ IRQ 146 │ IOMMU 12 │ AER 0</text>
+<text x="536.8" y="633.2" fill="#264854">││</text>
+<text x="1150.0" y="633.2" fill="#264854">│</text>
+<text x="16.0" y="650.2" fill="#264854">│</text>
+<text x="536.8" y="650.2" fill="#264854">││</text>
+<text x="1150.0" y="650.2" fill="#264854">│</text>
+<text x="16.0" y="667.2" fill="#264854">╰─────────────────────────────────────────────────────────────╯╰───────────────────────────────────────────────────────────────────────╯</text>
+<text x="24.4" y="684.2" fill="#0b1016" font-weight="700">1-8/Tab</text>
+<text x="100.0" y="684.2" fill="#7e96a4">View</text>
+<text x="150.4" y="684.2" fill="#0b1016" font-weight="700">↑↓/Click</text>
+<text x="234.4" y="684.2" fill="#7e96a4">Card</text>
+<text x="284.8" y="684.2" fill="#0b1016" font-weight="700">t/c</text>
+<text x="326.8" y="684.2" fill="#7e96a4">Theme</text>
+<text x="385.6" y="684.2" fill="#0b1016" font-weight="700">+/-</text>
+<text x="427.6" y="684.2" fill="#7e96a4">Hz</text>
+<text x="461.2" y="684.2" fill="#0b1016" font-weight="700">Space</text>
+<text x="520.0" y="684.2" fill="#7e96a4">Pause</text>
+<text x="578.8" y="684.2" fill="#0b1016" font-weight="700">W</text>
+<text x="604.0" y="684.2" fill="#7e96a4">Rec</text>
+<text x="646.0" y="684.2" fill="#0b1016" font-weight="700">s</text>
+<text x="671.2" y="684.2" fill="#7e96a4">JSON</text>
+<text x="721.6" y="684.2" fill="#0b1016" font-weight="700">?</text>
+<text x="746.8" y="684.2" fill="#7e96a4">Help</text>
+<text x="797.2" y="684.2" fill="#0b1016" font-weight="700">q</text>
+<text x="822.4" y="684.2" fill="#7e96a4">Quit</text>
+</svg>

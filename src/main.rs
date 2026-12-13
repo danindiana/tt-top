@@ -38,8 +38,11 @@ fn main() -> Result<()> {
     if let Some(interval) = cli.interval {
         cfg.poll_interval_ms = interval.clamp(50, 10_000);
     }
-    if let Some(rate) = cli.kwh_rate {
-        cfg.kwh_rate_usd = rate.max(0.0);
+    if let Some(rate) = cli.kwh_rate
+        && rate.is_finite()
+        && rate >= 0.0
+    {
+        cfg.kwh_rate_usd = rate;
     }
 
     let mut source = TelemetrySource::new(cli.demo);

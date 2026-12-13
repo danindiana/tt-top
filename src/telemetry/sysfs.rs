@@ -1208,11 +1208,22 @@ fn decode_proc_net_ip(hex: &str) -> String {
         let b = v.to_le_bytes();
         return format!("{}.{}.{}.{}", b[0], b[1], b[2], b[3]);
     }
-    if hex == "00000000000000000000000000000000" {
-        return "::".to_string();
-    }
-    if hex == "00000000000000000000000001000000" {
-        return "::1".to_string();
+    if hex.len() == 32 {
+        let mut bytes = [0u8; 16];
+        let mut ok = true;
+        for word_idx in 0..4 {
+            let slice = &hex[word_idx * 8..(word_idx + 1) * 8];
+            if let Ok(w) = u32::from_str_radix(slice, 16) {
+                let le = w.to_le_bytes();
+                bytes[word_idx * 4..word_idx * 4 + 4].copy_from_slice(&le);
+            } else {
+                ok = false;
+                break;
+            }
+        }
+        if ok {
+            return std::net::Ipv6Addr::from(bytes).to_string();
+        }
     }
     hex.to_string()
 }

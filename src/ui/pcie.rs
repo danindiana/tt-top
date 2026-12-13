@@ -33,18 +33,28 @@ pub fn render(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 
     render_link_health(frame, rows[0], card, theme);
 
-    let mid = Layout::default()
-        .direction(Direction::Horizontal)
-        .constraints([
-            Constraint::Percentage(34),
-            Constraint::Percentage(34),
-            Constraint::Percentage(32),
-        ])
-        .split(rows[1]);
+    if area.width >= 112 {
+        let mid = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([
+                Constraint::Percentage(34),
+                Constraint::Percentage(34),
+                Constraint::Percentage(32),
+            ])
+            .split(rows[1]);
 
-    render_topology_tree(frame, mid[0], card, theme);
-    render_bar_regions(frame, mid[1], card, theme);
-    render_system_binding(frame, mid[2], card, theme);
+        render_topology_tree(frame, mid[0], card, theme);
+        render_bar_regions(frame, mid[1], card, theme);
+        render_system_binding(frame, mid[2], card, theme);
+    } else {
+        let mid = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([Constraint::Percentage(52), Constraint::Percentage(48)])
+            .split(rows[1]);
+
+        render_topology_tree(frame, mid[0], card, theme);
+        render_system_binding(frame, mid[1], card, theme);
+    }
     render_aer_counters(frame, rows[2], card, theme);
 }
 

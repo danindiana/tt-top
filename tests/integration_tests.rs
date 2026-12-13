@@ -569,4 +569,79 @@ fn test_parse_proc_net_tcp_listening_sockets() {
     assert_eq!(sockets[0].port, 8000);
     assert_eq!(sockets[0].owner_comm.as_deref(), Some("vllm-tt"));
     assert!(sockets[0].is_tt_process);
+
+    // IPv6 loopback decoding
+    let sample6 = "\
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000000000000000000001000000:2394 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 55520 1 0 100 0 0 10 0
+";
+    let sockets6 = parse_proc_net_tcp(sample6, "tcp6", &owners);
+    assert_eq!(sockets6.len(), 1);
+    assert_eq!(sockets6[0].local_addr, "::1");
+    assert_eq!(sockets6[0].port, 9108);
+}
+
+#[test]
+fn test_adversarial_prometheus_strict_grouping_and_http_methods_and_config_sanitize() {
+    let mut cfg = UserConfig {
+        theme: "unknown-theme".into(),
+        poll_interval_ms: 1,
+        tensix_show_pct: false,
+        tensix_compact: false,
+        kwh_rate_usd: f64::NAN,
+        warn_temp_margin_c: -10.0,
+        warn_power_pct: 999.0,
+    };
+    cfg.sanitize();
+    assert_eq!(cfg.poll_interval_ms, 50);
+    assert!((cfg.kwh_rate_usd - 0.15).abs() < 1e-6);
+    assert_eq!(cfg.warn_temp_margin_c, 1.0);
+    assert_eq!(cfg.warn_power_pct, 100.0);
+    assert_eq!(cfg.theme_id(), ThemeId::Tenstorrent);
+
+    // Verify Prometheus metric families are strictly grouped (never interleaved)
+    let source = TelemetrySource::new(true);
+    let mut app = App::new(source, ThemeId::Tenstorrent, 500, 0);
+    let body = render_prometheus_metrics(&app.snapshot, &app.tensix_grids, &app.energy_wh);
+    let mut seen_families: Vec<String> = Vec::new();
+    let mut current_family = String::new();
+    for line in body.lines() {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let metric_name = line.split(['{', ' ']).next().unwrap_or("").to_string();
+        if metric_name != current_family {
+            assert!(
+                !seen_families.contains(&metric_name),
+                "Prometheus metric family '{}' was interleaved!",
+                metric_name
+            );
+            seen_families.push(metric_name.clone());
+            current_family = metric_name;
+        }
+    }
+
+    // Verify HEAD, query string, /healthz, and 405 Method Not Allowed
+    let bound = app.attach_prometheus("127.0.0.1:0").unwrap();
+    for (req, expected) in [
+        (
+            "GET /metrics?format=prom HTTP/1.1\r\nHost: localhost\r\n\r\n",
+            "200 OK",
+        ),
+        (
+            "HEAD /metrics HTTP/1.1\r\nHost: localhost\r\n\r\n",
+            "200 OK",
+        ),
+        ("GET /healthz HTTP/1.1\r\nHost: localhost\r\n\r\n", "ok\n"),
+        (
+            "POST /metrics HTTP/1.1\r\nHost: localhost\r\n\r\n",
+            "405 Method Not Allowed",
+        ),
+    ] {
+        let mut s = TcpStream::connect(&bound).unwrap();
+        s.write_all(req.as_bytes()).unwrap();
+        let mut out = String::new();
+        s.read_to_string(&mut out).unwrap();
+        assert!(out.contains(expected), "req `{req}` got `{out}`");
+    }
 }

@@ -61,9 +61,18 @@ fn handle_http_client(mut stream: TcpStream, state: &Arc<RwLock<PrometheusState>
     let n = stream.read(&mut req_buf).unwrap_or(0);
     let req = String::from_utf8_lossy(&req_buf[..n]);
     let first_line = req.lines().next().unwrap_or("");
-    let path = first_line.split_whitespace().nth(1).unwrap_or("/");
+    let mut parts = first_line.split_whitespace();
+    let method = parts.next().unwrap_or("GET");
+    let raw_path = parts.next().unwrap_or("/");
+    let path = raw_path.split('?').next().unwrap_or(raw_path);
 
-    let (status, content_type, body) = if path == "/metrics" || path == "/" {
+    let (status, content_type, body) = if !matches!(method, "GET" | "HEAD") {
+        (
+            "405 Method Not Allowed",
+            "text/plain; charset=utf-8",
+            "only GET and HEAD are supported\n".to_string(),
+        )
+    } else if path == "/metrics" || path == "/" {
         let body = state
             .read()
             .map(|g| g.rendered_metrics.clone())
@@ -79,14 +88,21 @@ fn handle_http_client(mut stream: TcpStream, state: &Arc<RwLock<PrometheusState>
         )
     };
 
-    let response = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-        body.len()
-    );
+    let content_len = body.len();
+    let response = if method == "HEAD" {
+        format!(
+            "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {content_len}\r\nConnection: close\r\n\r\n"
+        )
+    } else {
+        format!(
+            "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {content_len}\r\nConnection: close\r\n\r\n{body}"
+        )
+    };
     let _ = stream.write_all(response.as_bytes());
     let _ = stream.flush();
 }
 
+/// Renders strictly compliant Prometheus 0.0.4 text exposition format (each metric family grouped).
 pub fn render_prometheus_metrics(
     snap: &FleetSnapshot,
     grids: &HashMap<u32, TensixCoreGrid>,
@@ -94,6 +110,7 @@ pub fn render_prometheus_metrics(
 ) -> String {
     let mut out = String::with_capacity(4096);
 
+    // Fleet-level metrics
     out.push_str("# HELP tt_fleet_cards_total Number of discovered Tenstorrent cards\n");
     out.push_str("# TYPE tt_fleet_cards_total gauge\n");
     out.push_str(&format!("tt_fleet_cards_total {}\n", snap.cards.len()));
@@ -102,7 +119,10 @@ pub fn render_prometheus_metrics(
         "# HELP tt_fleet_power_watts Total instantaneous Tenstorrent fleet power draw in Watts\n",
     );
     out.push_str("# TYPE tt_fleet_power_watts gauge\n");
-    out.push_str(&format!("tt_fleet_power_watts {:.3}\n", snap.total_power_w));
+    out.push_str(&format!(
+        "tt_fleet_power_watts {:.3}\n",
+        finite_or_zero(snap.total_power_w)
+    ));
 
     out.push_str(
         "# HELP tt_active_processes Total active Linux processes holding /dev/tenstorrent/*\n",
@@ -116,105 +136,159 @@ pub fn render_prometheus_metrics(
     out.push_str("# TYPE tt_host_cpu_utilization_percent gauge\n");
     out.push_str(&format!(
         "tt_host_cpu_utilization_percent {:.2}\n",
-        snap.host.cpu_util_pct
+        finite_or_zero(snap.host.cpu_util_pct)
     ));
 
+    // Precompute per-card label sets once
+    let card_labels: Vec<String> = snap
+        .cards
+        .iter()
+        .map(|c| {
+            format!(
+                "ordinal=\"{}\",card_type=\"{}\",arch=\"{}\",bdf=\"{}\",serial=\"{}\"",
+                c.ordinal,
+                esc(&c.card_type),
+                esc(c.arch.as_str()),
+                esc(&c.pcie.bdf),
+                esc(&c.serial),
+            )
+        })
+        .collect();
+
+    // Grouped per-card metric families (strict Prometheus 0.0.4 ordering)
     out.push_str("# HELP tt_asic_temperature_celsius Tenstorrent ASIC temperature in Celsius\n");
     out.push_str("# TYPE tt_asic_temperature_celsius gauge\n");
-    out.push_str("# HELP tt_board_power_watts Tenstorrent board power draw in Watts\n");
-    out.push_str("# TYPE tt_board_power_watts gauge\n");
-    out.push_str("# HELP tt_board_power_limit_watts Tenstorrent board TDP limit in Watts\n");
-    out.push_str("# TYPE tt_board_power_limit_watts gauge\n");
-    out.push_str("# HELP tt_core_current_amps Tenstorrent core current in Amps\n");
-    out.push_str("# TYPE tt_core_current_amps gauge\n");
-    out.push_str("# HELP tt_vcore_volts Tenstorrent VCore rail voltage in Volts\n");
-    out.push_str("# TYPE tt_vcore_volts gauge\n");
-    out.push_str("# HELP tt_aiclk_mhz Tenstorrent AI clock frequency in MHz\n");
-    out.push_str("# TYPE tt_aiclk_mhz gauge\n");
-    out.push_str("# HELP tt_pcie_link_degraded Whether PCIe link is running below max speed or width (1=degraded)\n");
-    out.push_str("# TYPE tt_pcie_link_degraded gauge\n");
-    out.push_str("# HELP tt_pcie_aer_errors_total Total PCIe AER errors recorded for this card\n");
-    out.push_str("# TYPE tt_pcie_aer_errors_total counter\n");
-    out.push_str(
-        "# HELP tt_tensix_utilization_ratio Estimated mean Tensix core array utilization (0..1)\n",
-    );
-    out.push_str("# TYPE tt_tensix_utilization_ratio gauge\n");
-    out.push_str("# HELP tt_session_energy_wh Cumulative session energy consumed in Watt-hours\n");
-    out.push_str("# TYPE tt_session_energy_wh counter\n");
-
-    for c in &snap.cards {
-        let labels = format!(
-            "ordinal=\"{}\",card_type=\"{}\",arch=\"{}\",bdf=\"{}\",serial=\"{}\"",
-            c.ordinal,
-            esc(&c.card_type),
-            esc(c.arch.as_str()),
-            esc(&c.pcie.bdf),
-            esc(&c.serial),
-        );
-        if let Some(t) = c.sensors.asic_temp_c {
+    for (c, labels) in snap.cards.iter().zip(&card_labels) {
+        if let Some(t) = c.sensors.asic_temp_c.filter(|v| v.is_finite()) {
             out.push_str(&format!("tt_asic_temperature_celsius{{{labels}}} {t:.3}\n"));
         }
-        if let Some(p) = c.sensors.power_w {
+    }
+
+    out.push_str("# HELP tt_board_power_watts Tenstorrent board power draw in Watts\n");
+    out.push_str("# TYPE tt_board_power_watts gauge\n");
+    for (c, labels) in snap.cards.iter().zip(&card_labels) {
+        if let Some(p) = c.sensors.power_w.filter(|v| v.is_finite()) {
             out.push_str(&format!("tt_board_power_watts{{{labels}}} {p:.3}\n"));
         }
-        if let Some(pm) = c.sensors.power_max_w {
+    }
+
+    out.push_str("# HELP tt_board_power_limit_watts Tenstorrent board TDP limit in Watts\n");
+    out.push_str("# TYPE tt_board_power_limit_watts gauge\n");
+    for (c, labels) in snap.cards.iter().zip(&card_labels) {
+        if let Some(pm) = c.sensors.power_max_w.filter(|v| v.is_finite()) {
             out.push_str(&format!("tt_board_power_limit_watts{{{labels}}} {pm:.3}\n"));
         }
-        if let Some(a) = c.sensors.current_a {
+    }
+
+    out.push_str("# HELP tt_core_current_amps Tenstorrent core current in Amps\n");
+    out.push_str("# TYPE tt_core_current_amps gauge\n");
+    for (c, labels) in snap.cards.iter().zip(&card_labels) {
+        if let Some(a) = c.sensors.current_a.filter(|v| v.is_finite()) {
             out.push_str(&format!("tt_core_current_amps{{{labels}}} {a:.3}\n"));
         }
-        if let Some(v) = c.sensors.vcore_v {
+    }
+
+    out.push_str("# HELP tt_vcore_volts Tenstorrent VCore rail voltage in Volts\n");
+    out.push_str("# TYPE tt_vcore_volts gauge\n");
+    for (c, labels) in snap.cards.iter().zip(&card_labels) {
+        if let Some(v) = c.sensors.vcore_v.filter(|v| v.is_finite()) {
             out.push_str(&format!("tt_vcore_volts{{{labels}}} {v:.4}\n"));
         }
+    }
+
+    out.push_str("# HELP tt_aiclk_mhz Tenstorrent AI clock frequency in MHz\n");
+    out.push_str("# TYPE tt_aiclk_mhz gauge\n");
+    for (c, labels) in snap.cards.iter().zip(&card_labels) {
         if let Some(clk) = c.clocks.aiclk_mhz {
             out.push_str(&format!("tt_aiclk_mhz{{{labels}}} {clk}\n"));
         }
+    }
+
+    out.push_str("# HELP tt_pcie_link_degraded Whether PCIe link is running below max speed or width (1=degraded)\n");
+    out.push_str("# TYPE tt_pcie_link_degraded gauge\n");
+    for (c, labels) in snap.cards.iter().zip(&card_labels) {
         out.push_str(&format!(
             "tt_pcie_link_degraded{{{labels}}} {}\n",
             if c.pcie.link_degraded { 1 } else { 0 }
         ));
+    }
+
+    out.push_str("# HELP tt_pcie_aer_errors_total Total PCIe AER errors recorded for this card\n");
+    out.push_str("# TYPE tt_pcie_aer_errors_total counter\n");
+    for (c, labels) in snap.cards.iter().zip(&card_labels) {
         out.push_str(&format!(
             "tt_pcie_aer_errors_total{{{labels}}} {}\n",
             c.pcie.aer.total_errors()
         ));
-        let util = grids.get(&c.ordinal).map(|g| g.avg_util()).unwrap_or(0.0);
+    }
+
+    out.push_str(
+        "# HELP tt_tensix_utilization_ratio Estimated mean Tensix core array utilization (0..1)\n",
+    );
+    out.push_str("# TYPE tt_tensix_utilization_ratio gauge\n");
+    for (c, labels) in snap.cards.iter().zip(&card_labels) {
+        let util = grids
+            .get(&c.ordinal)
+            .map(|g| finite_or_zero(g.avg_util()))
+            .unwrap_or(0.0);
         out.push_str(&format!(
             "tt_tensix_utilization_ratio{{{labels}}} {util:.4}\n"
         ));
-        let wh = energy_wh.get(&c.ordinal).copied().unwrap_or(0.0);
+    }
+
+    out.push_str("# HELP tt_session_energy_wh Cumulative session energy consumed in Watt-hours\n");
+    out.push_str("# TYPE tt_session_energy_wh counter\n");
+    for (c, labels) in snap.cards.iter().zip(&card_labels) {
+        let wh = finite_or_zero(energy_wh.get(&c.ordinal).copied().unwrap_or(0.0));
         out.push_str(&format!("tt_session_energy_wh{{{labels}}} {wh:.6}\n"));
     }
+
+    // Grouped network metric families
+    let net_items: Vec<(String, f64, f64)> = snap
+        .network
+        .interfaces
+        .iter()
+        .filter(|n| !n.is_loopback)
+        .map(|nic| {
+            let nl = format!(
+                "iface=\"{}\",operstate=\"{}\"",
+                esc(&nic.name),
+                esc(&nic.operstate)
+            );
+            (
+                nl,
+                finite_or_zero(nic.rx_bytes_per_sec),
+                finite_or_zero(nic.tx_bytes_per_sec),
+            )
+        })
+        .collect();
 
     out.push_str(
         "# HELP tt_net_rx_bytes_per_sec Host network interface receive throughput (bytes/sec)\n",
     );
     out.push_str("# TYPE tt_net_rx_bytes_per_sec gauge\n");
+    for (nl, rx, _) in &net_items {
+        out.push_str(&format!("tt_net_rx_bytes_per_sec{{{nl}}} {rx:.1}\n"));
+    }
+
     out.push_str(
         "# HELP tt_net_tx_bytes_per_sec Host network interface transmit throughput (bytes/sec)\n",
     );
     out.push_str("# TYPE tt_net_tx_bytes_per_sec gauge\n");
-    for nic in &snap.network.interfaces {
-        if nic.is_loopback {
-            continue;
-        }
-        let nl = format!(
-            "iface=\"{}\",operstate=\"{}\"",
-            esc(&nic.name),
-            esc(&nic.operstate)
-        );
-        out.push_str(&format!(
-            "tt_net_rx_bytes_per_sec{{{nl}}} {:.1}\n",
-            nic.rx_bytes_per_sec
-        ));
-        out.push_str(&format!(
-            "tt_net_tx_bytes_per_sec{{{nl}}} {:.1}\n",
-            nic.tx_bytes_per_sec
-        ));
+    for (nl, _, tx) in &net_items {
+        out.push_str(&format!("tt_net_tx_bytes_per_sec{{{nl}}} {tx:.1}\n"));
     }
 
     out
 }
 
+fn finite_or_zero(v: f64) -> f64 {
+    if v.is_finite() { v } else { 0.0 }
+}
+
 fn esc(s: &str) -> String {
-    s.replace('\\', "\\\\").replace('"', "\\\"")
+    s.replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('\n', "\\n")
+        .replace('\r', "")
 }
