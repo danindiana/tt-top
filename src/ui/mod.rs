@@ -14,7 +14,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Borders, Gauge, Paragraph, Tabs};
 
 use crate::app::{ActiveTab, App, Modal};
-use crate::telemetry::types::CardStatus;
+use crate::telemetry::types::{CardStatus, safe_unit_ratio};
 use crate::theme::Theme;
 
 pub fn render(frame: &mut Frame, app: &App) {
@@ -23,6 +23,26 @@ pub fn render(frame: &mut Frame, app: &App) {
 
     // Fill root background with theme bg
     frame.render_widget(Block::default().style(theme.base_style()), area);
+
+    if area.width < 42 || area.height < 14 {
+        let msg = Paragraph::new(vec![
+            Line::from(Span::styled(
+                "◆ TT-TOP",
+                Style::default()
+                    .fg(theme.accent)
+                    .add_modifier(Modifier::BOLD),
+            )),
+            Line::from(format!(
+                "Terminal too small ({}×{}).",
+                area.width, area.height
+            )),
+            Line::from("Resize to at least 60×18 (or press q)."),
+        ])
+        .alignment(Alignment::Center)
+        .block(panel_block("Resize Required", &theme, true));
+        frame.render_widget(msg, area);
+        return;
+    }
 
     let root = Layout::default()
         .direction(Direction::Vertical)
@@ -174,16 +194,35 @@ fn render_header(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let inner = block.inner(area);
     frame.render_widget(block, area);
 
+    let right_width = if inner.width >= 105 {
+        38
+    } else if inner.width >= 72 {
+        12
+    } else {
+        0
+    };
+
     let header_split = Layout::default()
         .direction(Direction::Horizontal)
-        .constraints([Constraint::Min(30), Constraint::Length(38)])
+        .constraints([Constraint::Min(20), Constraint::Length(right_width)])
         .split(inner);
 
     frame.render_widget(Paragraph::new(left), header_split[0]);
-    frame.render_widget(
-        Paragraph::new(right).alignment(Alignment::Right),
-        header_split[1],
-    );
+    if right_width >= 30 {
+        frame.render_widget(
+            Paragraph::new(right).alignment(Alignment::Right),
+            header_split[1],
+        );
+    } else if right_width > 0 {
+        let compact_right = Line::from(Span::styled(
+            format!("{} ", snap.timestamp.format("%H:%M:%S")),
+            Style::default().fg(theme.text),
+        ));
+        frame.render_widget(
+            Paragraph::new(compact_right).alignment(Alignment::Right),
+            header_split[1],
+        );
+    }
 }
 
 fn render_tabs(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
@@ -355,7 +394,7 @@ pub fn render_metric_gauge(
 
     let gauge = Gauge::default()
         .gauge_style(Style::default().fg(color).bg(theme.gauge_bg))
-        .ratio(ratio.clamp(0.0, 1.0))
+        .ratio(safe_unit_ratio(ratio))
         .label(Span::styled(
             value_text,
             Style::default().fg(theme.text).add_modifier(Modifier::BOLD),

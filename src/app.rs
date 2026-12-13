@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use chrono::Local;
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use crate::telemetry::TelemetrySource;
 use crate::telemetry::types::{
@@ -455,7 +456,7 @@ impl App {
     pub fn export_snapshot(&mut self) -> Result<String> {
         let filename = format!(
             "tt-top-snapshot-{}.json",
-            Local::now().format("%Y%m%d-%H%M%S")
+            Local::now().format("%Y%m%d-%H%M%S-%3f")
         );
         let json = serde_json::to_string_pretty(&self.snapshot)?;
         fs::write(&filename, json)?;
@@ -466,5 +467,177 @@ impl App {
             format!("Exported JSON telemetry snapshot to {filename}"),
         );
         Ok(filename)
+    }
+
+    pub fn handle_key(&mut self, key: KeyEvent) {
+        if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
+            self.should_quit = true;
+            return;
+        }
+
+        // Handle active modals first
+        match self.modal {
+            Modal::ThemePicker { cursor, original } => {
+                match key.code {
+                    KeyCode::Esc | KeyCode::Char('q') => {
+                        self.theme_id = original;
+                        self.modal = Modal::None;
+                    }
+                    KeyCode::Up | KeyCode::Char('k') => {
+                        let next = (cursor + ThemeId::ALL.len() - 1) % ThemeId::ALL.len();
+                        self.theme_id = ThemeId::ALL[next];
+                        self.modal = Modal::ThemePicker {
+                            cursor: next,
+                            original,
+                        };
+                    }
+                    KeyCode::Down | KeyCode::Char('j') => {
+                        let next = (cursor + 1) % ThemeId::ALL.len();
+                        self.theme_id = ThemeId::ALL[next];
+                        self.modal = Modal::ThemePicker {
+                            cursor: next,
+                            original,
+                        };
+                    }
+                    KeyCode::Char(d @ '1'..='8') => {
+                        let idx = (d as u8 - b'1') as usize;
+                        if let Some(&chosen) = ThemeId::ALL.get(idx) {
+                            self.theme_id = chosen;
+                            self.modal = Modal::None;
+                            let name = chosen.display_name();
+                            self.set_toast(format!("Applied color scheme: {name}"));
+                            self.push_event(
+                                None,
+                                EventSeverity::Info,
+                                format!("Color scheme switched to {name}"),
+                            );
+                        }
+                    }
+                    KeyCode::Enter | KeyCode::Char(' ') => {
+                        let chosen = ThemeId::ALL
+                            .get(cursor)
+                            .copied()
+                            .unwrap_or(ThemeId::Tenstorrent);
+                        self.theme_id = chosen;
+                        self.modal = Modal::None;
+                        let name = chosen.display_name();
+                        self.set_toast(format!("Applied color scheme: {name}"));
+                        self.push_event(
+                            None,
+                            EventSeverity::Info,
+                            format!("Color scheme switched to {name}"),
+                        );
+                    }
+                    _ => {}
+                }
+                return;
+            }
+            Modal::Help => {
+                match key.code {
+                    KeyCode::Esc | KeyCode::Char('?') | KeyCode::Char('q') | KeyCode::Enter => {
+                        self.modal = Modal::None;
+                    }
+                    _ => {}
+                }
+                return;
+            }
+            Modal::None => {}
+        }
+
+        match key.code {
+            KeyCode::Char('q') => self.should_quit = true,
+            KeyCode::Char('?') => self.toggle_help(),
+            KeyCode::Char('c') => self.open_theme_picker(),
+            KeyCode::Char('t') => self.cycle_theme_next(),
+            KeyCode::Char('T') => self.cycle_theme_prev(),
+            KeyCode::Char(' ') => self.toggle_pause(),
+            KeyCode::Char('f') => self.force_refresh(),
+            KeyCode::Char('r') => self.reset_history(),
+            KeyCode::Char('a') => {
+                self.compare_fleet = !self.compare_fleet;
+                self.set_toast(if self.compare_fleet {
+                    "Telemetry charts: Fleet Overlay mode"
+                } else {
+                    "Telemetry charts: Single Card mode"
+                });
+            }
+            KeyCode::Char('v') => {
+                self.tensix_show_pct = !self.tensix_show_pct;
+                self.set_toast(if self.tensix_show_pct {
+                    "Tensix squares: % numeric overlay ON"
+                } else {
+                    "Tensix squares: pure 16-level fill mode"
+                });
+            }
+            KeyCode::Char('g') => {
+                self.tensix_compact = !self.tensix_compact;
+                self.set_toast(if self.tensix_compact {
+                    "Tensix grid: Compact 2×1 squares"
+                } else {
+                    "Tensix grid: Full 4×2 geometric squares"
+                });
+            }
+            KeyCode::Char('s') => match self.export_snapshot() {
+                Ok(_) => {}
+                Err(err) => self.set_toast(format!("Snapshot export failed: {err}")),
+            },
+            KeyCode::Char('+') | KeyCode::Char('=') => self.faster_poll(),
+            KeyCode::Char('-') | KeyCode::Char('_') => self.slower_poll(),
+            KeyCode::Char('1') => self.active_tab = ActiveTab::Overview,
+            KeyCode::Char('2') => self.active_tab = ActiveTab::Telemetry,
+            KeyCode::Char('3') => self.active_tab = ActiveTab::Tensix,
+            KeyCode::Char('4') => self.active_tab = ActiveTab::Silicon,
+            KeyCode::Char('5') => self.active_tab = ActiveTab::Pcie,
+            KeyCode::Char('6') => self.active_tab = ActiveTab::Processes,
+            KeyCode::Char('7') => self.active_tab = ActiveTab::Events,
+            KeyCode::Tab => self.active_tab = self.active_tab.next(),
+            KeyCode::BackTab => self.active_tab = self.active_tab.prev(),
+            KeyCode::Left | KeyCode::Char('h') => self.prev_card(),
+            KeyCode::Right | KeyCode::Char('l') => self.next_card(),
+            KeyCode::Up | KeyCode::Char('k') => match self.active_tab {
+                ActiveTab::Processes => {
+                    if !self.snapshot.processes.is_empty() {
+                        self.selected_proc = (self.selected_proc + self.snapshot.processes.len()
+                            - 1)
+                            % self.snapshot.processes.len();
+                    }
+                }
+                ActiveTab::Events => {
+                    self.event_scroll = self.event_scroll.saturating_sub(1);
+                }
+                _ => self.prev_card(),
+            },
+            KeyCode::Down | KeyCode::Char('j') => match self.active_tab {
+                ActiveTab::Processes => {
+                    if !self.snapshot.processes.is_empty() {
+                        self.selected_proc =
+                            (self.selected_proc + 1) % self.snapshot.processes.len();
+                    }
+                }
+                ActiveTab::Events => {
+                    if self.event_scroll + 1 < self.events.len() {
+                        self.event_scroll += 1;
+                    }
+                }
+                _ => self.next_card(),
+            },
+            KeyCode::PageUp => {
+                if self.active_tab == ActiveTab::Processes {
+                    self.kmd_scroll = self.kmd_scroll.saturating_sub(5);
+                } else if self.active_tab == ActiveTab::Events {
+                    self.event_scroll = self.event_scroll.saturating_sub(5);
+                }
+            }
+            KeyCode::PageDown => {
+                if self.active_tab == ActiveTab::Processes {
+                    let max = self.snapshot.kmd.parameters.len().saturating_sub(1);
+                    self.kmd_scroll = (self.kmd_scroll + 5).min(max);
+                } else if self.active_tab == ActiveTab::Events {
+                    let max = self.events.len().saturating_sub(1);
+                    self.event_scroll = (self.event_scroll + 5).min(max);
+                }
+            }
+            _ => {}
+        }
     }
 }

@@ -5,7 +5,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Cell, Gauge, Paragraph, Row, Table};
 
 use crate::app::App;
-use crate::telemetry::types::CardSnapshot;
+use crate::telemetry::types::{CardSnapshot, safe_unit_ratio};
 use crate::theme::Theme;
 use crate::ui::panel_block;
 
@@ -69,7 +69,7 @@ fn render_link_health(frame: &mut Frame, area: Rect, card: &CardSnapshot, theme:
         .split(inner);
 
     let bw_ratio = if p.max_bw_gbs > 0.0 {
-        (p.current_bw_gbs / p.max_bw_gbs).clamp(0.0, 1.0)
+        safe_unit_ratio(p.current_bw_gbs / p.max_bw_gbs)
     } else {
         0.0
     };

@@ -5,7 +5,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Gauge, Paragraph, Sparkline};
 
 use crate::app::App;
-use crate::telemetry::types::{CardSnapshot, TensixCoreGrid};
+use crate::telemetry::types::{CardSnapshot, TensixCoreGrid, safe_unit_ratio};
 use crate::theme::Theme;
 use crate::ui::panel_block;
 
@@ -60,8 +60,20 @@ fn render_core_matrix(
     } else {
         "Live Power/TDC/AICLK Telemetry"
     };
+    let rows_needed_spaced = grid.rows * 3 + 4;
+    let rows_needed_tight = grid.rows * 2 + 4;
+    let cols_needed_wide = 6 + grid.cols * 5;
+    let cols_needed_med = 6 + grid.cols * 4;
+
+    let avail_w = area.width.saturating_sub(2) as usize;
+    let avail_h = area.height.saturating_sub(2) as usize;
+    let auto_compact = avail_h < rows_needed_tight || avail_w < cols_needed_med;
+    let use_compact = app.tensix_compact || auto_compact;
+
     let tile_label = if app.tensix_compact {
         "Compact"
+    } else if auto_compact {
+        "Compact (auto)"
     } else if app.tensix_show_pct {
         "Square+%"
     } else {
@@ -87,16 +99,6 @@ fn render_core_matrix(
     if inner.width < 20 || inner.height < 6 {
         return;
     }
-
-    // Decide square tile dimensions dynamically so every Tensix core fits crisply without clipping
-    let rows_needed_spaced = grid.rows * 3 + 4;
-    let rows_needed_tight = grid.rows * 2 + 4;
-    let cols_needed_wide = 6 + grid.cols * 5;
-    let cols_needed_med = 6 + grid.cols * 4;
-
-    let use_compact = app.tensix_compact
-        || (inner.height as usize) < rows_needed_tight
-        || (inner.width as usize) < cols_needed_med;
 
     let mut lines: Vec<Line> = Vec::new();
 
@@ -274,14 +276,14 @@ fn render_summary_panel(
         ])
         .split(inner);
 
-    let avg = grid.avg_util();
+    let avg = safe_unit_ratio(grid.avg_util());
     let gauge = Gauge::default()
         .gauge_style(
             Style::default()
                 .fg(core_util_color(avg, theme))
                 .bg(theme.gauge_bg),
         )
-        .ratio(avg.clamp(0.0, 1.0))
+        .ratio(avg)
         .label(Span::styled(
             format!("Mean Util: {:.1}%", avg * 100.0),
             Style::default().fg(theme.text).add_modifier(Modifier::BOLD),
@@ -393,7 +395,7 @@ fn render_histogram_panel(frame: &mut Frame, area: Rect, grid: &TensixCoreGrid, 
     ];
 
     for (idx, (label, count, color)) in specs.into_iter().enumerate() {
-        let ratio = (count as f64 / total).clamp(0.0, 1.0);
+        let ratio = safe_unit_ratio(count as f64 / total);
         let split = Layout::default()
             .direction(Direction::Horizontal)
             .constraints([Constraint::Length(8), Constraint::Min(8)])

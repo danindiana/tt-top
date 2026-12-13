@@ -103,19 +103,21 @@
   <rect x="766" y="84" width="326" height="508" class="panel"/>
   <text x="782" y="108" class="sec">3. INTERFACES &amp; EXPORTERS</text>
 
-  <rect x="782" y="126" width="294" height="266" class="box-teal"/>
-  <text x="796" y="148" class="lbl">Ratatui 0.30 + Crossterm TUI</text>
-  <text x="796" y="168" class="desc">[1] Overview — Fleet, Gauges, Braille Trace</text>
-  <text x="796" y="188" class="desc">[2] Telemetry — 4x Scope + Fleet Overlay</text>
-  <text x="796" y="208" class="desc">[3] Silicon &amp; FW — Tensix Die Floorplan</text>
-  <text x="796" y="228" class="desc">[4] PCIe &amp; Bus — Lanes, BARs, AER, IRQ</text>
-  <text x="796" y="248" class="desc">[5] Procs &amp; KMD — PIDs &amp; Driver Params</text>
-  <text x="796" y="268" class="desc">[6] Alerts &amp; Log — Health Audit Matrix</text>
-  <line x1="796" y1="286" x2="1060" y2="286" stroke="#264854" stroke-width="1"/>
-  <text x="796" y="308" class="lbl" fill="#00e6d8">Interactive Modals</text>
-  <text x="796" y="328" class="desc">[c] Live-Preview Color Scheme Picker</text>
-  <text x="796" y="346" class="desc">[?] Keybindings &amp; Diagnostics Reference</text>
+  <rect x="782" y="126" width="294" height="270" class="box-teal"/>
+  <text x="796" y="148" class="lbl">Ratatui 0.30 + Crossterm TUI (7 Tabs)</text>
+  <text x="796" y="167" class="desc">[1] Overview — Fleet, Gauges, Braille Trace</text>
+  <text x="796" y="185" class="desc">[2] Telemetry — 4x Scope + Fleet Overlay</text>
+  <text x="796" y="203" class="desc">[3] Tensix — 16-Lvl Filling Core Squares</text>
+  <text x="796" y="221" class="desc">[4] Silicon — Die Floorplan &amp; Firmware</text>
+  <text x="796" y="239" class="desc">[5] PCIe — Lanes, BARs, AER, IRQ/IOMMU</text>
+  <text x="796" y="257" class="desc">[6] Procs/KMD — PIDs &amp; Driver Params</text>
+  <text x="796" y="275" class="desc">[7] Alerts — Health Audit &amp; Event Log</text>
+  <line x1="796" y1="291" x2="1060" y2="291" stroke="#264854" stroke-width="1"/>
+  <text x="796" y="311" class="lbl" fill="#00e6d8">Interactive Modals</text>
+  <text x="796" y="330" class="desc">[c] Live-Preview Color Scheme Picker (1-8)</text>
+  <text x="796" y="348" class="desc">[?] Keybindings &amp; Diagnostics Reference</text>
   <text x="796" y="366" class="desc">Panic-safe terminal raw-mode restore</text>
+  <text x="796" y="384" class="desc">Auto-responsive tiny-terminal protection</text>
 
   <rect x="782" y="410" width="294" height="78" class="box-blue"/>
   <text x="796" y="432" class="lbl">CLI Snapshot Mode (--once)</text>

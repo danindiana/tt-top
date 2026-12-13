@@ -8,11 +8,11 @@ use crate::theme::{Theme, ThemeId};
 use crate::ui::{centered_rect, panel_block};
 
 pub fn render_theme_picker(frame: &mut Frame, area: Rect, cursor: usize, theme: &Theme) {
-    let popup = centered_rect(64, 66, area);
+    let popup = centered_rect(76, 76, area);
     frame.render_widget(Clear, popup);
 
     let block = panel_block(
-        "Color Scheme Selector — Live Preview (↑/↓ preview, Enter apply, Esc cancel)",
+        "Color Scheme Selector — Live Preview (↑/↓ or 1-8, Enter apply, Esc cancel)",
         theme,
         true,
     );
@@ -22,14 +22,21 @@ pub fn render_theme_picker(frame: &mut Frame, area: Rect, cursor: usize, theme: 
     let chunks = Layout::default()
         .direction(Direction::Vertical)
         .margin(1)
-        .constraints([Constraint::Min(10), Constraint::Length(4)])
+        .constraints([
+            Constraint::Length(ThemeId::ALL.len() as u16 + 1),
+            Constraint::Min(4),
+        ])
         .split(inner);
 
     let mut lines = Vec::new();
     for (idx, tid) in ThemeId::ALL.iter().enumerate() {
         let pal = tid.palette();
         let selected = idx == cursor;
-        let marker = if selected { " ▶ " } else { "   " };
+        let marker = if selected {
+            format!(" ▶ [{}] ", idx + 1)
+        } else {
+            format!("   [{}] ", idx + 1)
+        };
         let name_style = if selected {
             Style::default()
                 .fg(theme.selection_fg)

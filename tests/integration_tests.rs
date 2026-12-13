@@ -1,3 +1,4 @@
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 
@@ -5,9 +6,11 @@ use tt_top::app::{ActiveTab, App, Modal};
 use tt_top::cli::format_once_report;
 use tt_top::telemetry::TelemetrySource;
 use tt_top::telemetry::sysfs::{
-    parse_aer_counters, parse_pci_resource_bars, parse_tenstorrent_ordinal,
+    parse_aer_counters, parse_pci_resource_bars, parse_tenstorrent_ordinal, sanitize_display,
 };
-use tt_top::telemetry::types::{SiliconArch, pcie_speed_to_gen_and_gbs_per_lane};
+use tt_top::telemetry::types::{
+    MetricStats, SensorTelemetry, SiliconArch, pcie_speed_to_gen_and_gbs_per_lane, safe_unit_ratio,
+};
 use tt_top::theme::ThemeId;
 use tt_top::ui;
 use tt_top::ui::tensix::{compact_fill_glyph, square_fill_rows};
@@ -241,4 +244,169 @@ fn test_tensix_core_squares_fill_levels_and_grid_dynamics() {
     assert!(rising + falling > 0);
     let buckets = grid0_after.histogram_4buckets();
     assert_eq!(buckets.iter().sum::<usize>(), 120);
+}
+
+#[test]
+fn test_adversarial_tiny_and_various_terminal_sizes() {
+    let source = TelemetrySource::new(true);
+    let mut app = App::new(source, ThemeId::Cyberpunk, 500, 0);
+    for _ in 0..5 {
+        app.refresh();
+    }
+
+    for (w, h) in [(10, 5), (30, 10), (42, 14), (60, 18), (80, 24), (160, 48)] {
+        let backend = TestBackend::new(w, h);
+        let mut terminal = Terminal::new(backend).unwrap();
+
+        for tab in ActiveTab::ALL {
+            app.active_tab = tab;
+            app.modal = Modal::None;
+            terminal.draw(|f| ui::render(f, &app)).unwrap();
+        }
+        app.modal = Modal::ThemePicker {
+            cursor: 3,
+            original: ThemeId::Cyberpunk,
+        };
+        terminal.draw(|f| ui::render(f, &app)).unwrap();
+
+        app.modal = Modal::Help;
+        terminal.draw(|f| ui::render(f, &app)).unwrap();
+    }
+}
+
+#[test]
+fn test_adversarial_nan_inf_negative_and_empty_fleet() {
+    assert_eq!(safe_unit_ratio(f64::NAN), 0.0);
+    assert_eq!(safe_unit_ratio(f64::INFINITY), 0.0);
+    assert_eq!(safe_unit_ratio(f64::NEG_INFINITY), 0.0);
+    assert_eq!(safe_unit_ratio(-5.0), 0.0);
+    assert_eq!(safe_unit_ratio(2.5), 1.0);
+
+    let mut stats = MetricStats::default();
+    stats.push(f64::NAN);
+    stats.push(f64::INFINITY);
+    assert_eq!(stats.count, 0);
+    stats.push(42.0);
+    assert_eq!(stats.count, 1);
+    assert_eq!(stats.avg(), 42.0);
+
+    let poisoned = SensorTelemetry {
+        asic_temp_c: Some(f64::NAN),
+        asic_temp_max_c: Some(75.0),
+        power_w: Some(f64::INFINITY),
+        power_max_w: Some(170.0),
+        current_a: Some(-10.0),
+        current_max_a: Some(0.0),
+        vcore_v: Some(f64::NAN),
+        vcore_max_v: Some(0.93),
+        ..Default::default()
+    };
+    assert_eq!(poisoned.temp_ratio(), 0.0);
+    assert_eq!(poisoned.power_ratio(), 0.0);
+    assert_eq!(poisoned.current_ratio(), 0.0);
+    assert_eq!(poisoned.vcore_ratio(), 0.0);
+
+    // Render with poisoned card + empty fleet without panicking
+    let source = TelemetrySource::new(true);
+    let mut app = App::new(source, ThemeId::Tenstorrent, 500, 0);
+    app.snapshot.cards[0].sensors = poisoned;
+    let backend = TestBackend::new(120, 36);
+    let mut terminal = Terminal::new(backend).unwrap();
+    for tab in ActiveTab::ALL {
+        app.active_tab = tab;
+        terminal.draw(|f| ui::render(f, &app)).unwrap();
+    }
+
+    // Empty fleet (0 cards, 0 processes) across all 7 tabs
+    app.snapshot.cards.clear();
+    app.snapshot.processes.clear();
+    for tab in ActiveTab::ALL {
+        app.active_tab = tab;
+        terminal.draw(|f| ui::render(f, &app)).unwrap();
+    }
+}
+
+#[test]
+fn test_adversarial_bar_parsing_and_sanitization() {
+    let malformed = "\
+0X000000fc00000000 0X000000fbffffffff 0x14220c
+not hex at all
+0x0000000000000000 0x0000000000000000 0x0
+0X000000fc80000000 0X000000fc80ffffff 0x14220c
+";
+    let bars = parse_pci_resource_bars(malformed);
+    assert_eq!(bars.len(), 1);
+    assert_eq!(bars[0].index, 3);
+    assert_eq!(bars[0].size_bytes, 16 * 1024 * 1024);
+
+    assert_eq!(
+        sanitize_display("hello\x1b[31m\nworld\r\t"),
+        "hello [31m world"
+    );
+}
+
+#[test]
+fn test_all_sku_tensix_grid_arithmetic_exact() {
+    let cases = [
+        (SiliconArch::Grayskull, "e150"),
+        (SiliconArch::Grayskull, "e75"),
+        (SiliconArch::Grayskull, "other"),
+        (SiliconArch::Wormhole, "n150"),
+        (SiliconArch::Wormhole, "n300"),
+        (SiliconArch::Blackhole, "p100"),
+        (SiliconArch::Blackhole, "p150"),
+        (SiliconArch::Unknown, "unknown"),
+    ];
+    for (arch, sku) in cases {
+        let s = arch.specs(sku);
+        assert_eq!(
+            (s.tensix_rows - s.harvested_rows) * s.tensix_cols,
+            s.active_tensix_cores,
+            "Grid mismatch for {:?} {}",
+            arch,
+            sku
+        );
+        assert!(s.nominal_tdp_w > 0.0);
+        assert!(s.nominal_temp_max_c > 0.0);
+    }
+}
+
+#[test]
+fn test_keyboard_state_machine_and_modals() {
+    let source = TelemetrySource::new(true);
+    let mut app = App::new(source, ThemeId::Tenstorrent, 500, 0);
+    let press = |code| KeyEvent::new(code, KeyModifiers::NONE);
+
+    // Direct tab switching 1..7
+    app.handle_key(press(KeyCode::Char('3')));
+    assert_eq!(app.active_tab, ActiveTab::Tensix);
+    app.handle_key(press(KeyCode::Char('v')));
+    assert!(app.tensix_show_pct);
+    app.handle_key(press(KeyCode::Char('g')));
+    assert!(app.tensix_compact);
+
+    // Theme picker live preview + Esc revert
+    app.handle_key(press(KeyCode::Char('c')));
+    assert!(matches!(app.modal, Modal::ThemePicker { .. }));
+    app.handle_key(press(KeyCode::Down));
+    assert_eq!(app.theme_id, ThemeId::Cyberpunk);
+    app.handle_key(press(KeyCode::Esc));
+    assert_eq!(app.modal, Modal::None);
+    assert_eq!(app.theme_id, ThemeId::Tenstorrent);
+
+    // Theme picker quick-key '4' (Amber)
+    app.handle_key(press(KeyCode::Char('c')));
+    app.handle_key(press(KeyCode::Char('4')));
+    assert_eq!(app.modal, Modal::None);
+    assert_eq!(app.theme_id, ThemeId::Amber);
+
+    // Pause / poll rate / Ctrl+C
+    app.handle_key(press(KeyCode::Char(' ')));
+    assert!(app.paused);
+    app.handle_key(press(KeyCode::Char('+')));
+    assert_eq!(app.poll_interval_ms, 250);
+    app.handle_key(press(KeyCode::Char('-')));
+    assert_eq!(app.poll_interval_ms, 500);
+    app.handle_key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
+    assert!(app.should_quit);
 }

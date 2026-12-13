@@ -250,8 +250,8 @@ impl DemoCollector {
             },
             kmd: KmdInfo {
                 loaded: true,
-                version: "1.33 (simulated)".into(),
-                initstate: "live".into(),
+                version: "1.33".into(),
+                initstate: "simulated".into(),
                 refcnt: 4,
                 coresize_bytes: 98_304,
                 srcversion: "BE88E2C817E0BA4136290AA".into(),

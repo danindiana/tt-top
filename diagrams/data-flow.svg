@@ -56,7 +56,7 @@
   <text x="892" y="188" class="lbl">4. Ratatui Frame Draw</text>
   <text x="892" y="210" class="txt">• Apply active ThemeId</text>
   <text x="892" y="228" class="txt">• Render Header + Tabs</text>
-  <text x="892" y="246" class="txt">• Draw Active View (1-6)</text>
+  <text x="892" y="246" class="txt">• Draw Active View (1-7)</text>
   <text x="892" y="264" class="txt">• Overlay Modal / Toast</text>
 
   <path d="M 262 221 L 306 221" class="line"/>
@@ -66,10 +66,10 @@
   <!-- Flow Row 2: Interactive Input & Export -->
   <rect x="32" y="330" width="320" height="196" class="box"/>
   <text x="48" y="356" class="lbl">Crossterm Input Handler (≤ 50ms)</text>
-  <text x="48" y="380" class="txt">1-6 / Tab      → Switch Active View</text>
+  <text x="48" y="380" class="txt">1-7 / Tab      → Switch Active View</text>
   <text x="48" y="398" class="txt">↑↓ / ←→ / hjkl → Switch Card / Scroll</text>
-  <text x="48" y="416" class="txt">t / T          → Cycle Color Scheme</text>
-  <text x="48" y="434" class="txt">c              → Live Theme Picker</text>
+  <text x="48" y="416" class="txt">t / T / c      → Cycle / Pick Theme</text>
+  <text x="48" y="434" class="txt">v / g          → Tensix % / Tile Size</text>
   <text x="48" y="452" class="txt">a              → Fleet Chart Overlay</text>
   <text x="48" y="470" class="txt">s              → Export JSON Snapshot</text>
   <text x="48" y="488" class="txt">r              → Reset Ring Buffers</text>

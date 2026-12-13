@@ -147,7 +147,7 @@ impl SysfsCollector {
             pcie.irq_rate_per_sec = rate;
         }
 
-        let sensors = read_hwmon_sensors(&device_dir);
+        let mut sensors = read_hwmon_sensors(&device_dir);
 
         let mut arch = SiliconArch::from_pci_device_id(&pcie.device_id);
         if arch == SiliconArch::Unknown
@@ -160,6 +160,20 @@ impl SysfsCollector {
         }
 
         let specs = arch.specs(&card_type);
+        // Apply architectural nominal ceilings if KMD/hwmon (e.g. Blackhole) omits *_max files
+        if sensors.asic_temp_max_c.is_none_or(|v| v <= 0.0) {
+            sensors.asic_temp_max_c = Some(specs.nominal_temp_max_c);
+        }
+        if sensors.power_max_w.is_none_or(|v| v <= 0.0) {
+            sensors.power_max_w = Some(specs.nominal_tdp_w);
+        }
+        if sensors.current_max_a.is_none_or(|v| v <= 0.0) {
+            sensors.current_max_a = Some(specs.nominal_tdc_a);
+        }
+        if sensors.vcore_max_v.is_none_or(|v| v <= 0.0) {
+            sensors.vcore_max_v = Some(specs.nominal_vcore_max_v);
+        }
+
         let clocks = ClockTelemetry {
             aiclk_mhz: read_u32(&class_path.join("tt_aiclk")),
             axiclk_mhz: read_u32(&class_path.join("tt_axiclk")),
@@ -221,10 +235,16 @@ fn read_hwmon_sensors(device_dir: &Path) -> SensorTelemetry {
         return sensors;
     };
 
-    let Some(hwmon_dir) = entries.flatten().map(|e| e.path()).find(|p| {
-        p.file_name()
-            .is_some_and(|n| n.to_string_lossy().starts_with("hwmon"))
-    }) else {
+    let mut hwmon_dirs: Vec<PathBuf> = entries
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            p.file_name()
+                .is_some_and(|n| n.to_string_lossy().starts_with("hwmon"))
+        })
+        .collect();
+    hwmon_dirs.sort();
+    let Some(hwmon_dir) = hwmon_dirs.into_iter().next() else {
         return sensors;
     };
 
@@ -297,15 +317,7 @@ fn read_pcie_info(device_dir: &Path, irq_totals: &HashMap<u32, u64>) -> PcieInfo
         .map(|s| parse_pci_resource_bars(&s))
         .unwrap_or_default();
 
-    let aer = AerCounters {
-        correctable_total: 0,
-        nonfatal_total: 0,
-        fatal_total: 0,
-        correctable_nonzero: Vec::new(),
-        nonfatal_nonzero: Vec::new(),
-        fatal_nonzero: Vec::new(),
-    };
-    let mut aer = aer;
+    let mut aer = AerCounters::default();
     if let Some(txt) = read_raw(&device_dir.join("aer_dev_correctable")) {
         let (tot, nz) = parse_aer_counters(&txt, "TOTAL_ERR_COR");
         aer.correctable_total = tot;
@@ -362,10 +374,10 @@ pub fn parse_pci_resource_bars(content: &str) -> Vec<PcieBar> {
         if parts.len() < 3 {
             continue;
         }
-        let start = u64::from_str_radix(parts[0].trim_start_matches("0x"), 16).unwrap_or(0);
-        let end = u64::from_str_radix(parts[1].trim_start_matches("0x"), 16).unwrap_or(0);
-        let flags = u64::from_str_radix(parts[2].trim_start_matches("0x"), 16).unwrap_or(0);
-        if start == 0 && end == 0 {
+        let start = parse_hex_u64(parts[0]).unwrap_or(0);
+        let end = parse_hex_u64(parts[1]).unwrap_or(0);
+        let flags = parse_hex_u64(parts[2]).unwrap_or(0);
+        if (start == 0 && end == 0) || end < start {
             continue;
         }
         let size_bytes = end.saturating_sub(start).saturating_add(1);
@@ -494,7 +506,7 @@ fn scan_tenstorrent_processes(uid_map: &HashMap<u32, String>) -> Vec<ProcessInfo
             if let Ok(target) = fs::read_link(fd_entry.path()) {
                 let target_str = target.to_string_lossy();
                 if let Some(rest) = target_str.strip_prefix("/dev/tenstorrent/")
-                    && let Ok(ord) = rest.parse::<u32>()
+                    && let Ok(ord) = rest.trim_end_matches(" (deleted)").trim().parse::<u32>()
                 {
                     fd_count += 1;
                     if !card_ordinals.contains(&ord) {
@@ -509,14 +521,15 @@ fn scan_tenstorrent_processes(uid_map: &HashMap<u32, String>) -> Vec<ProcessInfo
         }
         card_ordinals.sort_unstable();
 
-        let comm = read_trimmed(&proc_dir.join("comm")).unwrap_or_else(|| "?".into());
+        let comm =
+            sanitize_display(&read_trimmed(&proc_dir.join("comm")).unwrap_or_else(|| "?".into()));
         let cmdline = fs::read(proc_dir.join("cmdline"))
             .ok()
             .map(|bytes| {
                 bytes
                     .split(|&b| b == 0)
                     .filter(|s| !s.is_empty())
-                    .map(|s| String::from_utf8_lossy(s).to_string())
+                    .map(|s| sanitize_display(&String::from_utf8_lossy(s)))
                     .collect::<Vec<_>>()
                     .join(" ")
             })
@@ -599,15 +612,16 @@ fn parse_proc_stat_cpu_secs(content: &str) -> f64 {
     if fields.len() > 12 {
         let utime = fields[11].parse::<u64>().unwrap_or(0);
         let stime = fields[12].parse::<u64>().unwrap_or(0);
-        (utime + stime) as f64 / 100.0
+        utime.saturating_add(stime) as f64 / 100.0
     } else {
         0.0
     }
 }
 
 fn read_host_info() -> HostInfo {
-    let hostname = read_trimmed(Path::new("/etc/hostname"))
-        .or_else(|| read_trimmed(Path::new("/proc/sys/kernel/hostname")))
+    let hostname = read_trimmed(Path::new("/proc/sys/kernel/hostname"))
+        .or_else(|| read_trimmed(Path::new("/etc/hostname")))
+        .map(|s| sanitize_display(&s))
         .unwrap_or_else(|| "localhost".into());
 
     let kernel =
@@ -711,5 +725,25 @@ fn read_u64(path: &Path) -> Option<u64> {
 }
 
 fn read_f64(path: &Path) -> Option<f64> {
-    read_trimmed(path)?.parse::<f64>().ok()
+    read_trimmed(path)?
+        .parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite())
+}
+
+fn parse_hex_u64(s: &str) -> Option<u64> {
+    let stripped = s
+        .strip_prefix("0x")
+        .or_else(|| s.strip_prefix("0X"))
+        .unwrap_or(s);
+    u64::from_str_radix(stripped, 16).ok()
+}
+
+pub fn sanitize_display(input: &str) -> String {
+    input
+        .chars()
+        .map(|ch| if ch.is_control() { ' ' } else { ch })
+        .collect::<String>()
+        .trim()
+        .to_string()
 }

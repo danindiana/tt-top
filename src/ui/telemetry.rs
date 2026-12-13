@@ -81,10 +81,15 @@ pub fn render(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             theme.chart_current,
             theme,
         );
+        let vcore_note = card
+            .sensors
+            .vcore_v
+            .map(|v| format!(" [VCore: {:.0}mV]", v * 1000.0))
+            .unwrap_or_default();
         render_single_chart(
             frame,
             mid_cols[1],
-            format!("TT{} AI Clock (MHz) & VCore", card.ordinal),
+            format!("TT{} AI Clock (MHz){vcore_note}", card.ordinal),
             hist.map(|h| h.aiclk_mhz.iter().copied().collect())
                 .unwrap_or_default(),
             card.clocks.nominal_max_aiclk_mhz as f64,
@@ -282,6 +287,25 @@ fn render_stats_table(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let mut rows = Vec::new();
 
     if let Some(h) = hist {
+        let fmt_stat = |st: &crate::telemetry::types::MetricStats, unit: &str, prec: usize| {
+            if st.count == 0 {
+                (
+                    "N/A".to_string(),
+                    "N/A".to_string(),
+                    "N/A".to_string(),
+                    "N/A".to_string(),
+                )
+            } else {
+                (
+                    format!("{:.prec$} {unit}", st.current),
+                    format!("{:.prec$} {unit}", st.min),
+                    format!("{:.prec$} {unit}", st.avg()),
+                    format!("{:.prec$} {unit}", st.max),
+                )
+            }
+        };
+
+        let (t_cur, t_min, t_avg, t_max) = fmt_stat(&h.temp_stats, "°C", 2);
         let t_lim = card
             .sensors
             .asic_temp_max_c
@@ -294,15 +318,16 @@ fn render_stats_table(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             .unwrap_or_else(|| "N/A".into());
         rows.push(Row::new(vec![
             Cell::from("ASIC Temperature").style(Style::default().fg(theme.chart_temp)),
-            Cell::from(format!("{:.2} °C", h.temp_stats.current)),
-            Cell::from(format!("{:.2} °C", h.temp_stats.min)),
-            Cell::from(format!("{:.2} °C", h.temp_stats.avg())),
-            Cell::from(format!("{:.2} °C", h.temp_stats.max)),
+            Cell::from(t_cur),
+            Cell::from(t_min),
+            Cell::from(t_avg),
+            Cell::from(t_max),
             Cell::from(t_lim),
             Cell::from(t_head),
             Cell::from(h.temp_stats.count.to_string()),
         ]));
 
+        let (p_cur, p_min, p_avg, p_max) = fmt_stat(&h.power_stats, "W", 2);
         let p_lim = card
             .sensors
             .power_max_w
@@ -322,32 +347,38 @@ fn render_stats_table(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             .unwrap_or_else(|| "N/A".into());
         rows.push(Row::new(vec![
             Cell::from("Board Power (TDP)").style(Style::default().fg(theme.chart_power)),
-            Cell::from(format!("{:.2} W", h.power_stats.current)),
-            Cell::from(format!("{:.2} W", h.power_stats.min)),
-            Cell::from(format!("{:.2} W", h.power_stats.avg())),
-            Cell::from(format!("{:.2} W", h.power_stats.max)),
+            Cell::from(p_cur),
+            Cell::from(p_min),
+            Cell::from(p_avg),
+            Cell::from(p_max),
             Cell::from(p_lim),
             Cell::from(p_head),
             Cell::from(h.power_stats.count.to_string()),
         ]));
 
+        let (c_cur, c_min, c_avg, c_max) = fmt_stat(&h.current_stats, "A", 1);
         let c_lim = card
             .sensors
             .current_max_a
             .map(|v| format!("{v:.1} A"))
             .unwrap_or_else(|| "N/A".into());
-        let c_head = format!("{:.0}% TDC", card.sensors.current_ratio() * 100.0);
+        let c_head = if h.current_stats.count == 0 {
+            "N/A".into()
+        } else {
+            format!("{:.0}% TDC", card.sensors.current_ratio() * 100.0)
+        };
         rows.push(Row::new(vec![
             Cell::from("Core Current (TDC)").style(Style::default().fg(theme.chart_current)),
-            Cell::from(format!("{:.1} A", h.current_stats.current)),
-            Cell::from(format!("{:.1} A", h.current_stats.min)),
-            Cell::from(format!("{:.1} A", h.current_stats.avg())),
-            Cell::from(format!("{:.1} A", h.current_stats.max)),
+            Cell::from(c_cur),
+            Cell::from(c_min),
+            Cell::from(c_avg),
+            Cell::from(c_max),
             Cell::from(c_lim),
             Cell::from(c_head),
             Cell::from(h.current_stats.count.to_string()),
         ]));
 
+        let (v_cur, v_min, v_avg, v_max) = fmt_stat(&h.vcore_stats, "mV", 0);
         let v_lim = card
             .sensors
             .vcore_max_v
@@ -360,15 +391,16 @@ fn render_stats_table(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             .unwrap_or_else(|| "N/A".into());
         rows.push(Row::new(vec![
             Cell::from("VCore Voltage").style(Style::default().fg(theme.chart_vcore)),
-            Cell::from(format!("{:.0} mV", h.vcore_stats.current)),
-            Cell::from(format!("{:.0} mV", h.vcore_stats.min)),
-            Cell::from(format!("{:.0} mV", h.vcore_stats.avg())),
-            Cell::from(format!("{:.0} mV", h.vcore_stats.max)),
+            Cell::from(v_cur),
+            Cell::from(v_min),
+            Cell::from(v_avg),
+            Cell::from(v_max),
             Cell::from(v_lim),
             Cell::from(vi_str),
             Cell::from(h.vcore_stats.count.to_string()),
         ]));
 
+        let (a_cur, a_min, a_avg, a_max) = fmt_stat(&h.aiclk_stats, "MHz", 0);
         let eff_str = card
             .sensors
             .mhz_per_watt(card.clocks.aiclk_mhz)
@@ -376,10 +408,10 @@ fn render_stats_table(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             .unwrap_or_else(|| format!("{:.0}%", card.clocks.aiclk_pct()));
         rows.push(Row::new(vec![
             Cell::from("AI Clock (AICLK)").style(Style::default().fg(theme.chart_clock)),
-            Cell::from(format!("{:.0} MHz", h.aiclk_stats.current)),
-            Cell::from(format!("{:.0} MHz", h.aiclk_stats.min)),
-            Cell::from(format!("{:.0} MHz", h.aiclk_stats.avg())),
-            Cell::from(format!("{:.0} MHz", h.aiclk_stats.max)),
+            Cell::from(a_cur),
+            Cell::from(a_min),
+            Cell::from(a_avg),
+            Cell::from(a_max),
             Cell::from(format!("{} MHz", card.clocks.nominal_max_aiclk_mhz)),
             Cell::from(eff_str),
             Cell::from(h.aiclk_stats.count.to_string()),

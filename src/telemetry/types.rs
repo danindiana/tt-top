@@ -81,6 +81,10 @@ impl SiliconArch {
                 dram_channels: 8,
                 eth_cores: 0,
                 nominal_max_aiclk_mhz: 1202,
+                nominal_temp_max_c: 75.0,
+                nominal_tdp_w: 170.0,
+                nominal_tdc_a: 300.0,
+                nominal_vcore_max_v: 0.93,
                 noc_links: "2x 2D Torus NoC",
                 compute_formats: "FP16 / BF16 / BFP8 / BFP4 / INT8",
                 pcie_spec: "PCIe Gen4 x16",
@@ -97,6 +101,10 @@ impl SiliconArch {
                 dram_channels: 8,
                 eth_cores: 0,
                 nominal_max_aiclk_mhz: 1000,
+                nominal_temp_max_c: 75.0,
+                nominal_tdp_w: 56.0,
+                nominal_tdc_a: 170.0,
+                nominal_vcore_max_v: 0.84,
                 noc_links: "2x 2D Torus NoC",
                 compute_formats: "FP16 / BF16 / BFP8 / BFP4 / INT8",
                 pcie_spec: "PCIe Gen4 x16",
@@ -113,30 +121,38 @@ impl SiliconArch {
                 dram_channels: 8,
                 eth_cores: 0,
                 nominal_max_aiclk_mhz: 1202,
+                nominal_temp_max_c: 75.0,
+                nominal_tdp_w: 150.0,
+                nominal_tdc_a: 250.0,
+                nominal_vcore_max_v: 0.93,
                 noc_links: "2x 2D Torus NoC",
                 compute_formats: "FP16 / BF16 / BFP8 / BFP4 / INT8",
                 pcie_spec: "PCIe Gen4 x16",
                 process_node: "12nm",
             },
             (Self::Wormhole, "n300") => ArchSpecs {
-                tensix_rows: 8,
+                tensix_rows: 10,
                 tensix_cols: 8,
-                active_tensix_cores: 128,
-                harvested_rows: 1,
+                active_tensix_cores: 64,
+                harvested_rows: 2,
                 sram_per_core_kb: 1536,
                 dram_gb: 24,
                 dram_type: "GDDR6",
                 dram_channels: 12,
                 eth_cores: 16,
                 nominal_max_aiclk_mhz: 1000,
+                nominal_temp_max_c: 85.0,
+                nominal_tdp_w: 200.0,
+                nominal_tdc_a: 260.0,
+                nominal_vcore_max_v: 0.95,
                 noc_links: "2x 2D Torus NoC + 100GbE",
                 compute_formats: "FP32 / TF32 / FP16 / BF16 / BFP8 / INT8",
                 pcie_spec: "PCIe Gen4 x16 (Dual ASIC)",
                 process_node: "12nm",
             },
             (Self::Wormhole, _) => ArchSpecs {
-                tensix_rows: 8,
-                tensix_cols: 9,
+                tensix_rows: 10,
+                tensix_cols: 8,
                 active_tensix_cores: 72,
                 harvested_rows: 1,
                 sram_per_core_kb: 1536,
@@ -145,6 +161,10 @@ impl SiliconArch {
                 dram_channels: 12,
                 eth_cores: 16,
                 nominal_max_aiclk_mhz: 1000,
+                nominal_temp_max_c: 85.0,
+                nominal_tdp_w: 160.0,
+                nominal_tdc_a: 220.0,
+                nominal_vcore_max_v: 0.95,
                 noc_links: "2x 2D Torus NoC + 100GbE",
                 compute_formats: "FP32 / TF32 / FP16 / BF16 / BFP8 / INT8",
                 pcie_spec: "PCIe Gen4 x16",
@@ -152,8 +172,8 @@ impl SiliconArch {
             },
             (Self::Blackhole, "p100") => ArchSpecs {
                 tensix_rows: 10,
-                tensix_cols: 12,
-                active_tensix_cores: 120,
+                tensix_cols: 14,
+                active_tensix_cores: 112,
                 harvested_rows: 2,
                 sram_per_core_kb: 1536,
                 dram_gb: 28,
@@ -161,6 +181,10 @@ impl SiliconArch {
                 dram_channels: 8,
                 eth_cores: 14,
                 nominal_max_aiclk_mhz: 1350,
+                nominal_temp_max_c: 90.0,
+                nominal_tdp_w: 250.0,
+                nominal_tdc_a: 320.0,
+                nominal_vcore_max_v: 0.98,
                 noc_links: "2x 2D Torus NoC + 400GbE",
                 compute_formats: "FP32 / TF32 / FP16 / BF16 / FP8 / INT8",
                 pcie_spec: "PCIe Gen5 x16",
@@ -177,6 +201,10 @@ impl SiliconArch {
                 dram_channels: 8,
                 eth_cores: 14,
                 nominal_max_aiclk_mhz: 1350,
+                nominal_temp_max_c: 90.0,
+                nominal_tdp_w: 300.0,
+                nominal_tdc_a: 360.0,
+                nominal_vcore_max_v: 0.98,
                 noc_links: "2x 2D Torus NoC + 400GbE",
                 compute_formats: "FP32 / TF32 / FP16 / BF16 / FP8 / INT8",
                 pcie_spec: "PCIe Gen5 x16",
@@ -193,6 +221,10 @@ impl SiliconArch {
                 dram_channels: 8,
                 eth_cores: 0,
                 nominal_max_aiclk_mhz: 1000,
+                nominal_temp_max_c: 85.0,
+                nominal_tdp_w: 150.0,
+                nominal_tdc_a: 200.0,
+                nominal_vcore_max_v: 0.95,
                 noc_links: "2D Torus NoC",
                 compute_formats: "FP16 / BF16 / INT8",
                 pcie_spec: "PCIe",
@@ -214,6 +246,10 @@ pub struct ArchSpecs {
     pub dram_channels: usize,
     pub eth_cores: usize,
     pub nominal_max_aiclk_mhz: u32,
+    pub nominal_temp_max_c: f64,
+    pub nominal_tdp_w: f64,
+    pub nominal_tdc_a: f64,
+    pub nominal_vcore_max_v: f64,
     pub noc_links: &'static str,
     pub compute_formats: &'static str,
     pub pcie_spec: &'static str,
@@ -282,32 +318,40 @@ pub struct SensorTelemetry {
     pub extra_sensors: Vec<(String, String)>,
 }
 
+pub fn safe_unit_ratio(value: f64) -> f64 {
+    if value.is_finite() {
+        value.clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
+}
+
 impl SensorTelemetry {
     pub fn temp_ratio(&self) -> f64 {
         match (self.asic_temp_c, self.asic_temp_max_c) {
-            (Some(t), Some(m)) if m > 0.0 => (t / m).clamp(0.0, 1.0),
-            (Some(t), None) => (t / 85.0).clamp(0.0, 1.0),
+            (Some(t), Some(m)) if m > 0.0 => safe_unit_ratio(t / m),
+            (Some(t), None) => safe_unit_ratio(t / 85.0),
             _ => 0.0,
         }
     }
 
     pub fn power_ratio(&self) -> f64 {
         match (self.power_w, self.power_max_w) {
-            (Some(p), Some(m)) if m > 0.0 => (p / m).clamp(0.0, 1.0),
+            (Some(p), Some(m)) if m > 0.0 => safe_unit_ratio(p / m),
             _ => 0.0,
         }
     }
 
     pub fn current_ratio(&self) -> f64 {
         match (self.current_a, self.current_max_a) {
-            (Some(c), Some(m)) if m > 0.0 => (c / m).clamp(0.0, 1.0),
+            (Some(c), Some(m)) if m > 0.0 => safe_unit_ratio(c / m),
             _ => 0.0,
         }
     }
 
     pub fn vcore_ratio(&self) -> f64 {
         match (self.vcore_v, self.vcore_max_v) {
-            (Some(v), Some(m)) if m > 0.0 => (v / m).clamp(0.0, 1.0),
+            (Some(v), Some(m)) if m > 0.0 => safe_unit_ratio(v / m),
             _ => 0.0,
         }
     }
@@ -551,6 +595,9 @@ pub struct MetricStats {
 
 impl MetricStats {
     pub fn push(&mut self, value: f64) {
+        if !value.is_finite() {
+            return;
+        }
         if self.count == 0 {
             self.min = value;
             self.max = value;
