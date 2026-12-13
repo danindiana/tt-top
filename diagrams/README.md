@@ -4,6 +4,7 @@ This directory contains architectural, data-flow, UI layout, and color-scheme di
 
 | Diagram | SVG Preview | Mermaid Source | Description |
 | :--- | :--- | :--- | :--- |
+| **Project Logo** | [`logo.svg`](./logo.svg) | — | Vector silicon-die emblem featuring a 4×4 filling Tensix core matrix, oscilloscope trace, and `TT-TOP` wordmark |
 | **System Architecture** | [`architecture.svg`](./architecture.svg) | [`architecture.mmd`](./architecture.mmd) | End-to-end architecture from Linux `sysfs`/`hwmon`/`PCIe`/`procfs` & `tt-kmd` through the Rust telemetry engine to Ratatui TUI & CLI exporters |
 | **Data Flow & Safety Loop** | [`data-flow.svg`](./data-flow.svg) | [`data-flow.mmd`](./data-flow.mmd) | Decoupled 50ms input / 100–5000ms polling loop, live theme preview state machine, and zero-side-effect passive read guarantee |
 | **TUI Layout & Wireframe** | [`tui-layout.svg`](./tui-layout.svg) | [`tui-layout.mmd`](./tui-layout.mmd) | Terminal layout hierarchy across all 7 views (`Overview`, `Telemetry`, `Tensix`, `Silicon`, `PCIe`, `Procs/KMD`, `Alerts`) and modals |

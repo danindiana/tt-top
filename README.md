@@ -1,6 +1,8 @@
 <div align="center">
 
-# ◆ `tt-top`
+<img src="./diagrams/logo.svg" alt="tt-top — Tenstorrent Silicon Telemetry TUI Logo" width="760" />
+
+<br/>
 
 **Cool, utilitarian, and exhaustive terminal hardware monitor for Tenstorrent AI accelerators — built in Rust with [Ratatui](https://ratatui.rs/).**
 
