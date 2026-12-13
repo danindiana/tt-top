@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560">
+  <defs>
+    <style>
+      .root { fill: #0a0d12; }
+      .hdr { fill: #e6f2f5; font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 700; }
+      .sub { fill: #8ba0b0; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+      .name { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; }
+      .slug { font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+      .hex { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; }
+    </style>
+  </defs>
+
+  <rect class="root" width="1120" height="560" rx="14"/>
+  <text x="32" y="42" class="hdr">◆ TT-TOP — 8 BUILT-IN COLOR SCHEMES</text>
+  <text x="32" y="62" class="sub">Switch live with 't' / 'T', open interactive preview picker with 'c', or launch via `tt-top --theme &lt;slug&gt;`</text>
+
+  <!-- Row 1 -->
+  <!-- 1. Tenstorrent -->
+  <g transform="translate(32, 86)">
+    <rect width="250" height="205" rx="10" fill="#0b1016" stroke="#00d4c8" stroke-width="2"/>
+    <rect x="12" y="12" width="226" height="28" rx="5" fill="#0e222a"/>
+    <text x="22" y="31" class="name" fill="#00e6d8">Tenstorrent Teal</text>
+    <text x="16" y="60" class="slug" fill="#7e96a4">--theme tenstorrent</text>
+    <text x="16" y="78" class="slug" fill="#e2ecf2">Signature obsidian + teal</text>
+    <rect x="16" y="96" width="32" height="32" rx="5" fill="#111922" stroke="#264854"/>
+    <rect x="54" y="96" width="32" height="32" rx="5" fill="#00d4c8"/>
+    <rect x="92" y="96" width="32" height="32" rx="5" fill="#56b2ff"/>
+    <rect x="130" y="96" width="32" height="32" rx="5" fill="#2ed88a"/>
+    <rect x="168" y="96" width="32" height="32" rx="5" fill="#ffbe3e"/>
+    <rect x="206" y="96" width="32" height="32" rx="5" fill="#ff5260"/>
+    <text x="16" y="146" class="hex" fill="#7e96a4">BG      ACCENT  ALT     OK      WARN    CRIT</text>
+    <rect x="16" y="160" width="218" height="14" rx="4" fill="#1c2a34"/>
+    <rect x="16" y="160" width="154" height="14" rx="4" fill="#00d4c8"/>
+    <text x="16" y="191" class="hex" fill="#00d4c8">#0B1016 · #00D4C8 · #56B2FF · #2ED88A</text>
+  </g>
+
+  <!-- 2. Cyberpunk -->
+  <g transform="translate(300, 86)">
+    <rect width="250" height="205" rx="10" fill="#0c0818" stroke="#ff2a85" stroke-width="2"/>
+    <rect x="12" y="12" width="226" height="28" rx="5" fill="#240e3a"/>
+    <text x="22" y="31" class="name" fill="#00f0ff">Cyberpunk Neon</text>
+    <text x="16" y="60" class="slug" fill="#9484b8">--theme cyberpunk</text>
+    <text x="16" y="78" class="slug" fill="#f0ecff">Neon magenta + electric cyan</text>
+    <rect x="16" y="96" width="32" height="32" rx="5" fill="#140e26" stroke="#5e2a8a"/>
+    <rect x="54" y="96" width="32" height="32" rx="5" fill="#ff2a85"/>
+    <rect x="92" y="96" width="32" height="32" rx="5" fill="#00f0ff"/>
+    <rect x="130" y="96" width="32" height="32" rx="5" fill="#39ffa8"/>
+    <rect x="168" y="96" width="32" height="32" rx="5" fill="#ffe830"/>
+    <rect x="206" y="96" width="32" height="32" rx="5" fill="#ff2e63"/>
+    <text x="16" y="146" class="hex" fill="#9484b8">BG      ACCENT  ALT     OK      WARN    CRIT</text>
+    <rect x="16" y="160" width="218" height="14" rx="4" fill="#24183e"/>
+    <rect x="16" y="160" width="166" height="14" rx="4" fill="#ff2a85"/>
+    <text x="16" y="191" class="hex" fill="#00f0ff">#0C0818 · #FF2A85 · #00F0FF · #FFE830</text>
+  </g>
+
+  <!-- 3. Phosphor -->
+  <g transform="translate(568, 86)">
+    <rect width="250" height="205" rx="10" fill="#050c07" stroke="#33ff66" stroke-width="2"/>
+    <rect x="12" y="12" width="226" height="28" rx="5" fill="#0c2212"/>
+    <text x="22" y="31" class="name" fill="#62ff8a">CRT Green Phosphor</text>
+    <text x="16" y="60" class="slug" fill="#48925a">--theme phosphor</text>
+    <text x="16" y="78" class="slug" fill="#b0ffc0">Classic P31 terminal green</text>
+    <rect x="16" y="96" width="32" height="32" rx="5" fill="#09140c" stroke="#1e6030"/>
+    <rect x="54" y="96" width="32" height="32" rx="5" fill="#33ff66"/>
+    <rect x="92" y="96" width="32" height="32" rx="5" fill="#8cffa8"/>
+    <rect x="130" y="96" width="32" height="32" rx="5" fill="#33ff66"/>
+    <rect x="168" y="96" width="32" height="32" rx="5" fill="#d0ff4c"/>
+    <rect x="206" y="96" width="32" height="32" rx="5" fill="#ff5c4c"/>
+    <text x="16" y="146" class="hex" fill="#48925a">BG      ACCENT  ALT     OK      WARN    CRIT</text>
+    <rect x="16" y="160" width="218" height="14" rx="4" fill="#102a16"/>
+    <rect x="16" y="160" width="176" height="14" rx="4" fill="#33ff66"/>
+    <text x="16" y="191" class="hex" fill="#33ff66">#050C07 · #33FF66 · #8CFFA8 · #D0FF4C</text>
+  </g>
+
+  <!-- 4. Amber -->
+  <g transform="translate(836, 86)">
+    <rect width="250" height="205" rx="10" fill="#100b05" stroke="#ffb000" stroke-width="2"/>
+    <rect x="12" y="12" width="226" height="28" rx="5" fill="#2c1c0a"/>
+    <text x="22" y="31" class="name" fill="#ffcc48">VT220 Amber Scope</text>
+    <text x="16" y="60" class="slug" fill="#a87a3e">--theme amber</text>
+    <text x="16" y="78" class="slug" fill="#ffe0a4">Industrial amber oscilloscope</text>
+    <rect x="16" y="96" width="32" height="32" rx="5" fill="#181108" stroke="#7a4e16"/>
+    <rect x="54" y="96" width="32" height="32" rx="5" fill="#ffb000"/>
+    <rect x="92" y="96" width="32" height="32" rx="5" fill="#ffd866"/>
+    <rect x="130" y="96" width="32" height="32" rx="5" fill="#ffc638"/>
+    <rect x="168" y="96" width="32" height="32" rx="5" fill="#ff8824"/>
+    <rect x="206" y="96" width="32" height="32" rx="5" fill="#ff4830"/>
+    <text x="16" y="146" class="hex" fill="#a87a3e">BG      ACCENT  ALT     OK      WARN    CRIT</text>
+    <rect x="16" y="160" width="218" height="14" rx="4" fill="#30200e"/>
+    <rect x="16" y="160" width="146" height="14" rx="4" fill="#ffb000"/>
+    <text x="16" y="191" class="hex" fill="#ffb000">#100B05 · #FFB000 · #FFD866 · #FF8824</text>
+  </g>
+
+  <!-- Row 2 -->
+  <!-- 5. Nord -->
+  <g transform="translate(32, 316)">
+    <rect width="250" height="205" rx="10" fill="#242933" stroke="#88c0d0" stroke-width="2"/>
+    <rect x="12" y="12" width="226" height="28" rx="5" fill="#3b4252"/>
+    <text x="22" y="31" class="name" fill="#8fbcbb">Arctic Nord</text>
+    <text x="16" y="60" class="slug" fill="#929eb2">--theme nord</text>
+    <text x="16" y="78" class="slug" fill="#eceff4">Polar night + icy frost blues</text>
+    <rect x="16" y="96" width="32" height="32" rx="5" fill="#2e3440" stroke="#4c566a"/>
+    <rect x="54" y="96" width="32" height="32" rx="5" fill="#88c0d0"/>
+    <rect x="92" y="96" width="32" height="32" rx="5" fill="#81a1c1"/>
+    <rect x="130" y="96" width="32" height="32" rx="5" fill="#a3be8c"/>
+    <rect x="168" y="96" width="32" height="32" rx="5" fill="#ebcb8b"/>
+    <rect x="206" y="96" width="32" height="32" rx="5" fill="#bf616a"/>
+    <text x="16" y="146" class="hex" fill="#929eb2">BG      ACCENT  ALT     OK      WARN    CRIT</text>
+    <rect x="16" y="160" width="218" height="14" rx="4" fill="#3b4252"/>
+    <rect x="16" y="160" width="138" height="14" rx="4" fill="#88c0d0"/>
+    <text x="16" y="191" class="hex" fill="#88c0d0">#242933 · #88C0D0 · #A3BE8C · #BF616A</text>
+  </g>
+
+  <!-- 6. Gruvbox -->
+  <g transform="translate(300, 316)">
+    <rect width="250" height="205" rx="10" fill="#1d2021" stroke="#fabd2f" stroke-width="2"/>
+    <rect x="12" y="12" width="226" height="28" rx="5" fill="#3c3836"/>
+    <text x="22" y="31" class="name" fill="#fe8019">Gruvbox Dark</text>
+    <text x="16" y="60" class="slug" fill="#a89984">--theme gruvbox</text>
+    <text x="16" y="78" class="slug" fill="#ebdbb2">Retro warm charcoal + mustard</text>
+    <rect x="16" y="96" width="32" height="32" rx="5" fill="#282828" stroke="#665c54"/>
+    <rect x="54" y="96" width="32" height="32" rx="5" fill="#fabd2f"/>
+    <rect x="92" y="96" width="32" height="32" rx="5" fill="#8ec07c"/>
+    <rect x="130" y="96" width="32" height="32" rx="5" fill="#b8bb26"/>
+    <rect x="168" y="96" width="32" height="32" rx="5" fill="#fe8019"/>
+    <rect x="206" y="96" width="32" height="32" rx="5" fill="#fb4934"/>
+    <text x="16" y="146" class="hex" fill="#a89984">BG      ACCENT  ALT     OK      WARN    CRIT</text>
+    <rect x="16" y="160" width="218" height="14" rx="4" fill="#3c3836"/>
+    <rect x="16" y="160" width="160" height="14" rx="4" fill="#fabd2f"/>
+    <text x="16" y="191" class="hex" fill="#fabd2f">#1D2021 · #FABD2F · #8EC07C · #FB4934</text>
+  </g>
+
+  <!-- 7. Dracula -->
+  <g transform="translate(568, 316)">
+    <rect width="250" height="205" rx="10" fill="#1e202a" stroke="#bd93f9" stroke-width="2"/>
+    <rect x="12" y="12" width="226" height="28" rx="5" fill="#383a50"/>
+    <text x="22" y="31" class="name" fill="#ff79c6">Dracula Night</text>
+    <text x="16" y="60" class="slug" fill="#94a2cc">--theme dracula</text>
+    <text x="16" y="78" class="slug" fill="#f8f8f2">Violet, pink, cyan &amp; emerald</text>
+    <rect x="16" y="96" width="32" height="32" rx="5" fill="#282a36" stroke="#6272a4"/>
+    <rect x="54" y="96" width="32" height="32" rx="5" fill="#bd93f9"/>
+    <rect x="92" y="96" width="32" height="32" rx="5" fill="#8be9fd"/>
+    <rect x="130" y="96" width="32" height="32" rx="5" fill="#50fa7b"/>
+    <rect x="168" y="96" width="32" height="32" rx="5" fill="#f1fa8c"/>
+    <rect x="206" y="96" width="32" height="32" rx="5" fill="#ff5555"/>
+    <text x="16" y="146" class="hex" fill="#94a2cc">BG      ACCENT  ALT     OK      WARN    CRIT</text>
+    <rect x="16" y="160" width="218" height="14" rx="4" fill="#44475a"/>
+    <rect x="16" y="160" width="172" height="14" rx="4" fill="#bd93f9"/>
+    <text x="16" y="191" class="hex" fill="#bd93f9">#1E202A · #BD93F9 · #FF79C6 · #50FA7B</text>
+  </g>
+
+  <!-- 8. High Contrast -->
+  <g transform="translate(836, 316)">
+    <rect width="250" height="205" rx="10" fill="#000000" stroke="#ffffff" stroke-width="2"/>
+    <rect x="12" y="12" width="226" height="28" rx="5" fill="#181818"/>
+    <text x="22" y="31" class="name" fill="#ffffff">High-Contrast Mono</text>
+    <text x="16" y="60" class="slug" fill="#b0b0b0">--theme high-contrast</text>
+    <text x="16" y="78" class="slug" fill="#ffffff">Max-legibility black &amp; white</text>
+    <rect x="16" y="96" width="32" height="32" rx="5" fill="#0a0a0a" stroke="#828282"/>
+    <rect x="54" y="96" width="32" height="32" rx="5" fill="#ffffff"/>
+    <rect x="92" y="96" width="32" height="32" rx="5" fill="#00ffff"/>
+    <rect x="130" y="96" width="32" height="32" rx="5" fill="#00ff66"/>
+    <rect x="168" y="96" width="32" height="32" rx="5" fill="#ffe600"/>
+    <rect x="206" y="96" width="32" height="32" rx="5" fill="#ff3333"/>
+    <text x="16" y="146" class="hex" fill="#b0b0b0">BG      ACCENT  ALT     OK      WARN    CRIT</text>
+    <rect x="16" y="160" width="218" height="14" rx="4" fill="#2a2a2a"/>
+    <rect x="16" y="160" width="184" height="14" rx="4" fill="#ffffff"/>
+    <text x="16" y="191" class="hex" fill="#ffffff">#000000 · #FFFFFF · #00FF66 · #FF3333</text>
+  </g>
+</svg>

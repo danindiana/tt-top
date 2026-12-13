@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 660" width="1120" height="660">
+  <defs>
+    <style>
+      .bg { fill: #0b1016; }
+      .chrome { fill: #0e222a; stroke: #00d4c8; stroke-width: 1.8; rx: 8; }
+      .panel { fill: #111922; stroke: #264854; stroke-width: 1.5; rx: 8; }
+      .panel-hi { fill: #111922; stroke: #00d4c8; stroke-width: 1.8; rx: 8; }
+      .tab-on { fill: #00d4c8; rx: 4; }
+      .tab-off { fill: #182532; stroke: #2b4a58; stroke-width: 1; rx: 4; }
+      .hdr { fill: #00e6d8; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; }
+      .txt { fill: #e2ecf2; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
+      .muted { fill: #7e96a4; font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+      .dark { fill: #0b1016; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 700; }
+      .ok { fill: #2ed88a; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 700; }
+      .warn { fill: #ffbe3e; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 700; }
+      .bar-bg { fill: #1c2a34; rx: 3; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1120" height="660" rx="14"/>
+  <text x="28" y="34" class="hdr" font-size="16">◆ TT-TOP — TUI WIREFRAME &amp; 6-VIEW INTERFACE ARCHITECTURE</text>
+
+  <!-- Header Bar -->
+  <rect x="28" y="48" width="1064" height="38" class="chrome"/>
+  <rect x="38" y="56" width="84" height="22" class="tab-on"/>
+  <text x="46" y="71" class="dark">◆ TT-TOP</text>
+  <rect x="130" y="56" width="48" height="22" fill="#2ed88a" rx="4"/>
+  <text x="139" y="71" class="dark">LIVE</text>
+  <text x="190" y="71" class="txt">500ms │ spinoza (6.8.0) │ tt-kmd v1.33 │ Cards: 2 │ Fleet: 80.0W/226W │ Peak: 53.2°C</text>
+  <text x="866" y="71" class="hdr">[Tenstorrent Teal] │ 16:47:45</text>
+
+  <!-- Tabs Bar -->
+  <rect x="28" y="94" width="1064" height="38" class="panel"/>
+  <rect x="40" y="102" width="112" height="22" class="tab-on"/>
+  <text x="50" y="117" class="dark">1 Overview</text>
+  <rect x="160" y="102" width="118" height="22" class="tab-off"/>
+  <text x="171" y="117" class="muted">2 Telemetry</text>
+  <rect x="286" y="102" width="136" height="22" class="tab-off"/>
+  <text x="296" y="117" class="muted">3 Silicon &amp; FW</text>
+  <rect x="430" y="102" width="122" height="22" class="tab-off"/>
+  <text x="442" y="117" class="muted">4 PCIe &amp; Bus</text>
+  <rect x="560" y="102" width="132" height="22" class="tab-off"/>
+  <text x="571" y="117" class="muted">5 Procs &amp; KMD</text>
+  <rect x="700" y="102" width="134" height="22" class="tab-off"/>
+  <text x="711" y="117" class="muted">6 Alerts &amp; Log</text>
+  <text x="854" y="117" class="muted">Selected: TT0 e150 (Grayskull)</text>
+
+  <!-- Overview Fleet Table -->
+  <rect x="28" y="142" width="1064" height="108" class="panel-hi"/>
+  <text x="42" y="162" class="hdr">Tenstorrent Fleet Summary (2 Devices)</text>
+  <text x="42" y="182" class="muted">ID      CARD   ARCH       STATUS   TEMP     POWER/TDP    CURR    VCORE   AICLK     PCIE LINK     PROCS       BDF</text>
+  <rect x="38" y="189" width="1044" height="22" fill="#14424c" rx="3"/>
+  <text x="42" y="204" class="txt">▶ TT0   e150   Grayskull  ACTIVE   36.6°C   45.0 / 170W  53.0A   0.860V  1202 MHz  Gen4 x16      1 (797497)  0000:01:00.0</text>
+  <text x="42" y="230" class="txt">  TT1   e75    Grayskull  ACTIVE   53.2°C   35.0 / 56W   44.0A   0.760V  1000 MHz  </text>
+  <text x="646" y="230" class="warn">⚠ Gen3 x4</text>
+  <text x="744" y="230" class="txt">1 (797497)  0000:10:00.0</text>
+
+  <!-- Middle Left: Gauges -->
+  <rect x="28" y="260" width="490" height="218" class="panel"/>
+  <text x="42" y="282" class="hdr">TT0 e150 — Live Hardware Gauges</text>
+  <text x="42" y="310" class="muted">ASIC TEMP</text>
+  <rect x="132" y="297" width="368" height="18" class="bar-bg"/>
+  <rect x="132" y="297" width="180" height="18" fill="#2ed88a" rx="3"/>
+  <text x="220" y="310" class="dark">36.6°C / 75°C (Δ 38.4°C)</text>
+
+  <text x="42" y="340" class="muted">BOARD PWR</text>
+  <rect x="132" y="327" width="368" height="18" class="bar-bg"/>
+  <rect x="132" y="327" width="100" height="18" fill="#00d4c8" rx="3"/>
+  <text x="230" y="340" class="txt">45.0W / 170W (26%)</text>
+
+  <text x="42" y="370" class="muted">CURRENT</text>
+  <rect x="132" y="357" width="368" height="18" class="bar-bg"/>
+  <rect x="132" y="357" width="66" height="18" fill="#ffc44a" rx="3"/>
+  <text x="235" y="370" class="txt">53.0A / 300A (18%)</text>
+
+  <text x="42" y="400" class="muted">VCORE RAIL</text>
+  <rect x="132" y="387" width="368" height="18" class="bar-bg"/>
+  <rect x="132" y="387" width="340" height="18" fill="#a888ff" rx="3"/>
+  <text x="235" y="400" class="dark">860mV / 930mV</text>
+
+  <text x="42" y="430" class="muted">AI CLOCK</text>
+  <rect x="132" y="417" width="368" height="18" class="bar-bg"/>
+  <rect x="132" y="417" width="368" height="18" fill="#56c4ff" rx="3"/>
+  <text x="218" y="430" class="dark">1202 / 1202 MHz (100%)</text>
+
+  <text x="42" y="462" class="muted">Efficiency: <tspan fill="#00d4c8">26.7 MHz/W</tspan> │ V×I Rail: 45.6W │ Pwr Range: 44.0–47.0W</text>
+
+  <!-- Middle Right: Braille Charts -->
+  <rect x="530" y="260" width="562" height="146" class="panel"/>
+  <text x="544" y="282" class="hdr">TT0 Real-Time Power &amp; Thermal Trace (Braille Chart)</text>
+  <polyline points="558,365 595,358 632,340 670,334 708,342 746,320 784,312 822,324 860,315 898,325 936,310 974,318 1012,306 1068,314" fill="none" stroke="#00d4c8" stroke-width="2.4"/>
+  <polyline points="558,382 595,380 632,377 670,375 708,376 746,372 784,370 822,371 860,368 898,370 936,367 974,368 1012,366 1068,367" fill="none" stroke="#ff7656" stroke-width="2.2"/>
+  <text x="938" y="282" class="txt" fill="#00d4c8">─ Power (W)</text>
+  <text x="1018" y="282" class="txt" fill="#ff7656">─ Temp</text>
+
+  <rect x="530" y="414" width="562" height="64" class="panel"/>
+  <text x="544" y="435" class="hdr">AICLK History (Now: 1202 MHz │ AXI: 900 MHz │ ARC: 675 MHz)</text>
+  <text x="544" y="462" fill="#56c4ff" font-family="monospace" font-size="16">▅▆▇██████████████████████▇▇███████████████████████</text>
+
+  <!-- Bottom Strip: Other 5 Tabs Summary -->
+  <rect x="28" y="488" width="1064" height="122" class="panel"/>
+  <text x="42" y="510" class="hdr">Additional Exhaustive Tabs &amp; Interactive Overlays</text>
+  <text x="42" y="534" class="txt"><tspan fill="#00d4c8">[2] Telemetry:</tspan> 4-panel Braille oscilloscopes (Power/Temp/Current/AICLK) + 'a' Fleet Overlay + exhaustive Min/Avg/Max/Headroom stats</text>
+  <text x="42" y="554" class="txt"><tspan fill="#00d4c8">[3] Silicon &amp; FW:</tspan> Thermal-tinted Unicode Tensix Die Floorplan (Grayskull/Wormhole/Blackhole) + FW Manifest + raw tt_* sysfs</text>
+  <text x="42" y="574" class="txt"><tspan fill="#00d4c8">[4] PCIe &amp; Bus:</tspan> Lane visualizer + Gen/BW gauge + BAR0–BAR5 mappings + AER error breakdown + IRQ/IOMMU/NUMA/DMA</text>
+  <text x="42" y="594" class="txt"><tspan fill="#00d4c8">[5] Procs &amp; KMD / [6] Alerts:</tspan> Live /dev/tenstorrent/* clients + tt-kmd module params + automated fleet health audit &amp; event log</text>
+
+  <!-- Footer -->
+  <rect x="28" y="620" width="1064" height="26" fill="#0e222a" rx="4"/>
+  <text x="42" y="637" class="txt"><tspan fill="#00d4c8">[1-6/Tab]</tspan> View  <tspan fill="#00d4c8">[↑↓/jk]</tspan> Card  <tspan fill="#00d4c8">[t/c]</tspan> Theme  <tspan fill="#00d4c8">[Space]</tspan> Pause  <tspan fill="#00d4c8">[+/-]</tspan> Rate  <tspan fill="#00d4c8">[s]</tspan> Snapshot  <tspan fill="#00d4c8">[r]</tspan> Reset  <tspan fill="#00d4c8">[?]</tspan> Help  <tspan fill="#00d4c8">[q]</tspan> Quit</text>
+</svg>

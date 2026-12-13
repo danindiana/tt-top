@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560">
+  <defs>
+    <style>
+      .bg { fill: #0b1016; }
+      .box { fill: #111922; stroke: #264854; stroke-width: 1.5; rx: 8; }
+      .box-hi { fill: #10242c; stroke: #00d4c8; stroke-width: 2; rx: 8; }
+      .box-safe { fill: #10291e; stroke: #2ed88a; stroke-width: 1.6; rx: 8; }
+      .title { fill: #00e6d8; font-family: 'JetBrains Mono', monospace; font-size: 19px; font-weight: 700; }
+      .sub { fill: #7e96a4; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+      .lbl { fill: #e2ecf2; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 700; }
+      .txt { fill: #9ab3c2; font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+      .safe { fill: #2ed88a; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 700; }
+      .line { stroke: #00d4c8; stroke-width: 2; fill: none; marker-end: url(#arr); }
+      .line-alt { stroke: #56b2ff; stroke-width: 1.8; fill: none; marker-end: url(#arr-b); }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#00d4c8"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#56b2ff"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="1120" height="560" rx="14"/>
+  <text x="32" y="42" class="title">◆ TT-TOP — RUNTIME DATA FLOW &amp; PASSIVE SAFETY LOOP</text>
+  <text x="32" y="62" class="sub">Decoupled 50ms UI responsiveness with configurable 100ms–5000ms non-intrusive hardware sampling</text>
+
+  <!-- Safety Banner -->
+  <rect x="32" y="80" width="1056" height="54" class="box-safe"/>
+  <text x="50" y="103" class="safe">✓ PASSIVE ZERO-SIDE-EFFECT GUARANTEE</text>
+  <text x="50" y="122" class="txt">tt-top NEVER opens /dev/tenstorrent/* character devices during polling — avoiding tt-kmd first_open_cb / last_release_cb (GS_FW_MSG_GO_LONG_IDLE) interference with live jobs.</text>
+
+  <!-- Flow Row 1 -->
+  <rect x="32" y="162" width="230" height="118" class="box"/>
+  <text x="48" y="188" class="lbl">1. Poll Timer Tick</text>
+  <text x="48" y="210" class="txt">Interval: 100..5000ms</text>
+  <text x="48" y="228" class="txt">Adjust live with + / -</text>
+  <text x="48" y="246" class="txt">Space freezes sampling</text>
+  <text x="48" y="264" class="txt">f triggers instant poll</text>
+
+  <rect x="308" y="162" width="246" height="118" class="box-hi"/>
+  <text x="324" y="188" class="lbl">2. Passive Sysfs/Proc Read</text>
+  <text x="324" y="210" class="txt">• /sys/class/tenstorrent/*</text>
+  <text x="324" y="228" class="txt">• device/hwmon/hwmon*</text>
+  <text x="324" y="246" class="txt">• PCIe link/BAR/AER/IRQ</text>
+  <text x="324" y="264" class="txt">• /proc/&lt;pid&gt;/fd scan</text>
+
+  <rect x="600" y="162" width="230" height="118" class="box"/>
+  <text x="616" y="188" class="lbl">3. Ring Buffer &amp; Audit</text>
+  <text x="616" y="210" class="txt">• Append 240-pt history</text>
+  <text x="616" y="228" class="txt">• Update Min/Avg/Max</text>
+  <text x="616" y="246" class="txt">• Detect Link/Temp/AER</text>
+  <text x="616" y="264" class="txt">• Track PID attach/exit</text>
+
+  <rect x="876" y="162" width="212" height="118" class="box-hi"/>
+  <text x="892" y="188" class="lbl">4. Ratatui Frame Draw</text>
+  <text x="892" y="210" class="txt">• Apply active ThemeId</text>
+  <text x="892" y="228" class="txt">• Render Header + Tabs</text>
+  <text x="892" y="246" class="txt">• Draw Active View (1-6)</text>
+  <text x="892" y="264" class="txt">• Overlay Modal / Toast</text>
+
+  <path d="M 262 221 L 306 221" class="line"/>
+  <path d="M 554 221 L 598 221" class="line"/>
+  <path d="M 830 221 L 874 221" class="line"/>
+
+  <!-- Flow Row 2: Interactive Input & Export -->
+  <rect x="32" y="330" width="320" height="196" class="box"/>
+  <text x="48" y="356" class="lbl">Crossterm Input Handler (≤ 50ms)</text>
+  <text x="48" y="380" class="txt">1-6 / Tab      → Switch Active View</text>
+  <text x="48" y="398" class="txt">↑↓ / ←→ / hjkl → Switch Card / Scroll</text>
+  <text x="48" y="416" class="txt">t / T          → Cycle Color Scheme</text>
+  <text x="48" y="434" class="txt">c              → Live Theme Picker</text>
+  <text x="48" y="452" class="txt">a              → Fleet Chart Overlay</text>
+  <text x="48" y="470" class="txt">s              → Export JSON Snapshot</text>
+  <text x="48" y="488" class="txt">r              → Reset Ring Buffers</text>
+  <text x="48" y="506" class="txt">q / Ctrl+C     → Clean Terminal Exit</text>
+
+  <rect x="400" y="330" width="320" height="196" class="box-hi"/>
+  <text x="416" y="356" class="lbl">Live Theme Preview State Machine</text>
+  <text x="416" y="382" class="txt">1. Press 'c' → stores original ThemeId</text>
+  <text x="416" y="404" class="txt">2. ↑/↓ moves cursor across 8 themes</text>
+  <text x="416" y="426" class="txt">3. Active palette updates live behind</text>
+  <text x="416" y="444" class="txt">   the modal on every keystroke</text>
+  <text x="416" y="468" class="txt">4. Enter → commits selected theme</text>
+  <text x="416" y="490" class="txt">5. Esc   → cleanly reverts to original</text>
+
+  <rect x="768" y="330" width="320" height="196" class="box"/>
+  <text x="784" y="356" class="lbl">Headless CLI &amp; Snapshot Pipeline</text>
+  <text x="784" y="382" class="txt">• tt-top --once</text>
+  <text x="784" y="400" class="txt">  Prints formatted table &amp; exits 0</text>
+  <text x="784" y="424" class="txt">• tt-top --json | jq '.cards[]'</text>
+  <text x="784" y="442" class="txt">  Pretty JSON snapshot to stdout</text>
+  <text x="784" y="466" class="txt">• Press 's' inside live TUI</text>
+  <text x="784" y="484" class="txt">  Writes tt-top-snapshot-YYYYMMDD.json</text>
+  <text x="784" y="506" class="txt">  and logs event + footer toast</text>
+
+  <path d="M 352 428 L 398 428" class="line-alt"/>
+  <path d="M 720 428 L 766 428" class="line-alt"/>
+  <path d="M 982 280 L 982 310 L 192 310 L 192 328" class="line-alt"/>
+</svg>

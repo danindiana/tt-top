@@ -1,0 +1,35 @@
+sequenceDiagram
+    autonumber
+    participant User as Terminal User
+    participant Loop as Event Loop (src/main.rs)
+    participant App as App State (src/app.rs)
+    participant Col as SysfsCollector / DemoCollector
+    participant Kernel as Linux sysfs / hwmon / procfs
+    participant UI as Ratatui Renderer (src/ui/*)
+
+    Note over Col,Kernel: 100% Passive Reads — NEVER opens /dev/tenstorrent/*<br/>Avoids tt-kmd first_open/last_release ARC idle transitions
+
+    Loop->>UI: terminal.draw(ui::render)
+    UI->>App: Read FleetSnapshot, CardHistory, Theme, Modal
+    UI-->>User: Render 60fps-responsive ANSI frame
+
+    alt Keyboard Event (< 50ms poll)
+        User->>Loop: KeyPress (1-6, t/c, Space, +/-, s, r, ?)
+        Loop->>App: Mutate active tab / theme / modal / pause
+        opt Theme Picker Live Preview
+            App->>App: Immediately update active ThemeId (Esc reverts)
+        end
+        opt Snapshot Export ('s')
+            App->>App: Serialize FleetSnapshot -> tt-top-snapshot-*.json
+        end
+    end
+
+    alt Poll Interval Elapsed (100ms - 5000ms) & Not Paused
+        Loop->>App: app.refresh()
+        App->>Col: source.collect()
+        Col->>Kernel: Read /sys/class/tenstorrent + hwmon + PCIe + /proc
+        Kernel-->>Col: Raw telemetry attributes
+        Col-->>App: FleetSnapshot
+        App->>App: Push to 240-sample CardHistory ring buffers
+        App->>App: Run Health Auditor (PCIe degradation, thermal, AER, PIDs)
+    end

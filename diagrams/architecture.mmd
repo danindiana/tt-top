@@ -1,0 +1,40 @@
+flowchart TB
+    subgraph HW["Tenstorrent Silicon & Linux Kernel (Passive / Zero Side-Effect)"]
+        SYSFS["/sys/class/tenstorrent/tenstorrent!N/*<br/>AICLK · AXICLK · ARCCLK · Serial · FW Versions"]
+        HWMON["/sys/class/hwmon/hwmon*/*<br/>ASIC Temp · Power (TDP) · Current (TDC) · VCore"]
+        PCIE["/sys/bus/pci/devices/BDF/*<br/>Link Speed/Width · BAR0-5 · AER · IRQ · IOMMU · NUMA"]
+        PROC["/proc/PID/fd + /proc/interrupts<br/>Active Clients · RSS/CPU · MSI IRQ Rates"]
+        KMD["/sys/module/tenstorrent/*<br/>tt-kmd Version · Refcnt · Module Parameters"]
+    end
+
+    subgraph SIM["Optional Simulation Engine (--demo)"]
+        DEMO["DemoCollector<br/>Grayskull e150/e75 · Wormhole n300 · Blackhole p150"]
+    end
+
+    subgraph CORE["tt-top Core Engine"]
+        SRC["TelemetrySource<br/>Unified Collector Abstraction"]
+        HIST["CardHistory Ring Buffers<br/>240-Sample Time-Series + Min/Avg/Max Stats"]
+        AUDIT["Health Auditor & Event Stream<br/>PCIe Degradation · Thermal · AER · Process Attach/Detach"]
+        THEME["Theme Engine (8 Palettes)<br/>Tenstorrent · Cyberpunk · Phosphor · Amber<br/>Nord · Gruvbox · Dracula · High-Contrast"]
+    end
+
+    subgraph OUT["User Interfaces & Export Surfaces"]
+        TUI["Ratatui 0.30 + Crossterm TUI<br/>6 Tabs + Theme Picker + Help Modal"]
+        ONCE["CLI Snapshot (--once)<br/>Formatted Fleet Table"]
+        JSON["JSON Exporter (--json / 's' key)<br/>Machine-Readable Fleet Telemetry"]
+    end
+
+    SYSFS --> SRC
+    HWMON --> SRC
+    PCIE --> SRC
+    PROC --> SRC
+    KMD --> SRC
+    DEMO --> SRC
+
+    SRC --> HIST
+    SRC --> AUDIT
+    HIST --> TUI
+    AUDIT --> TUI
+    THEME --> TUI
+    SRC --> ONCE
+    SRC --> JSON
