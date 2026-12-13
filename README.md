@@ -7,14 +7,15 @@
 **Cool, utilitarian, and exhaustive terminal hardware monitor for Tenstorrent AI accelerators — built in Rust with [Ratatui](https://ratatui.rs/).**
 
 [![CI](https://github.com/danindiana/tt-top/actions/workflows/ci.yml/badge.svg)](https://github.com/danindiana/tt-top/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/badge/Version-0.2.0-00e6d8)](./CHANGELOG.md)
 [![Rust](https://img.shields.io/badge/Rust-1.88%2B%20(Edition%202024)-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![Ratatui](https://img.shields.io/badge/Ratatui-0.30.2-00d4c8?logo=rust&logoColor=white)](https://ratatui.rs/)
 [![Tenstorrent Silicon](https://img.shields.io/badge/Tenstorrent-Grayskull%20%7C%20Wormhole%20%7C%20Blackhole-00b8b0)](https://tenstorrent.com/)
 [![Color Schemes](https://img.shields.io/badge/Color%20Schemes-8%20Built--in%20Themes-ff2a85)](#color-schemes)
-[![Platform](https://img.shields.io/badge/Platform-Linux%20sysfs%20%2F%20hwmon%20%2F%20procfs-informational?logo=linux&logoColor=white)](#passive-zero-side-effect-architecture)
+[![Prometheus](https://img.shields.io/badge/Prometheus-%2Fmetrics%20Built--in-e6522c?logo=prometheus&logoColor=white)](#cli-usage--scripting)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ed88a.svg)](./LICENSE)
 
-*Real-time Braille telemetry oscilloscopes · Thermal-tinted Tensix die floorplan · PCIe Gen/Width/BAR/AER diagnostics · Live `/dev/tenstorrent/*` client process tracking · `tt-kmd` driver introspection · 8 live-switchable color schemes · Zero-side-effect passive reads*
+*Real-time Braille telemetry oscilloscopes · Clickable 16-level filling Tensix core squares · Live PCIe bus topology & switch bottleneck tree · Host networking, TCP sockets & CPU/chassis thermal correlation · Continuous CSV Flight Recorder · Built-in Prometheus `/metrics` exporter · Session energy (`Wh`/`$`) · 8 live-switchable color schemes · Zero-side-effect passive reads*
 
 </div>
 
@@ -26,7 +27,7 @@
 - [Interface Overview](#interface-overview)
 - [Exhaustive Telemetry Coverage](#exhaustive-telemetry-coverage)
 - [Color Schemes](#color-schemes)
-- [The 7 Interactive TUI Views](#the-7-interactive-tui-views)
+- [The 8 Interactive TUI Views](#the-8-interactive-tui-views)
 - [Installation & Building](#installation--building)
 - [CLI Usage & Scripting](#cli-usage--scripting)
 - [Interactive Keybindings](#interactive-keybindings)
@@ -71,9 +72,11 @@ Running inference, training, or kernel bring-up on **Tenstorrent Grayskull (`e75
 | **Firmware Manifest** | `/sys/class/tenstorrent/tenstorrent!N/tt_*_ver` | FW bundle version, ARC firmware, `tt-flash` version, Ethernet firmware (Wormhole), M3 bootloader & M3 app firmware (Wormhole/Blackhole) |
 | **Hwmon Power & Thermals** | `/sys/class/tenstorrent/.../device/hwmon/hwmon*` | ASIC temperature (`°C` + max limit + thermal headroom `Δ°C`), board power (`W` + TDP limit + `%`), current (`A` + TDC limit + `%`), VCore rail (`mV` + max + `%`), optional fan RPM & extra rails |
 | **Derived Efficiency Metrics** | Computed live per tick | Instantaneous `MHz/W` clock efficiency, apparent core rail `V × I` power vs reported board power, 240-sample rolling **Min / Avg / Max** across all channels |
-| **PCIe Link & Bandwidth** | `/sys/bus/pci/devices/<BDF>/*` | BDF address, Vendor/Device/Subsystem IDs, revision, class code, negotiated vs max PCIe Gen & lane width, computed unidirectional GB/s vs theoretical max, **automatic link-degradation warning** |
-| **PCIe BARs, AER & Binding** | `resource`, `aer_dev_*`, `/proc/interrupts` | `BAR0`–`BAR5` base/end/size/flags (`MMIO`, `64-bit`, `Prefetchable`), AER Correctable / Non-Fatal / Fatal totals + non-zero per-register breakdown, MSI IRQ count & live `IRQ/s` rate, IOMMU group, NUMA node, local CPU affinity list, DMA mask bits, D-state, `d3cold_allowed`, reset method |
-| **Live Client Processes** | `/proc/<pid>/fd/*`, `status`, `stat`, `cmdline` | Every process holding `/dev/tenstorrent/N`, PID, username/UID, mapped card list, open FD count, thread count, process state, RSS & VmSize memory, cumulative CPU time, full command line |
+| **PCIe Link, Topology & AER** | `/sys/bus/pci/devices/<BDF>/*`, `resource`, `aer_dev_*` | BDF, Vendor/Device/Subsys IDs, negotiated vs max PCIe Gen/Width & GB/s, **live upstream PCIe Root Port & Switch topology tree** flagging shared NIC switches & bottleneck hops, `BAR0`–`BAR5` regions, AER Correctable/Non-Fatal/Fatal breakdown, MSI IRQ count & `IRQ/s`, IOMMU, NUMA, DMA mask |
+| **Networking & Mesh Fabric** | `/sys/class/net/*`, `/proc/net/tcp{,6}` | Host NICs (`operstate`, link speed, live RX/TX MB/s & pkts/s, errors/drops, PCIe BDF, dual-trace Braille throughput chart), active TCP listening sockets attributed to Tenstorrent workloads (`:8000`, `:29500`, etc.), and Wormhole 100GbE / Blackhole 400GbE mesh fabric status |
+| **Host Bottlenecks & Thermals** | `/proc/stat`, `/proc/meminfo`, `/proc/diskstats`, `/sys/class/hwmon` | Per-core host CPU utilization bars, RAM/Swap pressure, NVMe/block disk read/write MB/s, and host chassis `hwmon` thermal correlation (`k10temp`, `nvme`, `amdgpu`, motherboard/VRM) vs Tenstorrent peak ASIC temp |
+| **Energy, Recorder & Prometheus** | Real-time integrator, CSV writer, HTTP server | Session cumulative energy (`Wh` / `kWh`) & USD cost estimator (`--kwh-rate`), toggleable continuous CSV **Flight Recorder** (`W` / `--record`), built-in **Prometheus `/metrics`** HTTP server (`--prometheus`), and `~/.config/tt-top/config.toml` persistence |
+| **Live Client Processes** | `/proc/<pid>/fd/*`, `status`, `stat`, `cmdline` | Every process holding `/dev/tenstorrent/N`, PID, user, mapped cards, FDs, threads, RSS/VmSize, CPU time, cmdline, and **auto-detected `tt-metal` watcher files** (`watcher/kernel_names.txt`, `watcher.log`) |
 | **Kernel Driver (`tt-kmd`)** | `/sys/module/tenstorrent/*` | Driver version, `initstate`, module `refcnt`, `coresize`, `srcversion`, taint flags, and every live module parameter under `/sys/module/tenstorrent/parameters/*` |
 | **Fleet Health & Events** | Real-time state diffing engine | Automated per-card audit matrix (`Thermal`, `Power/TDP`, `VCore`, `PCIe Link`, `AER`, `FW`) + timestamped live event log for warnings, process attach/detach, and snapshots |
 
@@ -106,7 +109,7 @@ Running inference, training, or kernel bring-up on **Tenstorrent Grayskull (`e75
 
 ---
 
-## The 7 Interactive TUI Views
+## The 8 Interactive TUI Views
 
 <p align="center">
   <img src="./diagrams/tensix-grid.svg" alt="tt-top Tab 3 Tensix Core Utilization Squares Matrix" width="100%" />
@@ -114,13 +117,14 @@ Running inference, training, or kernel bring-up on **Tenstorrent Grayskull (`e75
 
 | Key | View | What You Get |
 | :---: | :--- | :--- |
-| **`1`** | **Overview** *(Mission Control)* | Multi-card Fleet Summary table · Selected card 5-rail horizontal gauges (`ASIC Temp`, `Board Power`, `Current/TDC`, `VCore`, `AICLK`) + `MHz/W` & `V×I` metrics · Real-time Braille Power & Thermal trace · `AICLK` sparkline · Hardware identity & active processes strip |
-| **`2`** | **Telemetry** *(Deep Oscilloscope)* | 4 high-resolution Braille `Chart` oscilloscopes (`Power`, `Temperature`, `Current`, `AICLK`) · Press **`a`** to toggle **Fleet Overlay Mode** comparing all cards side-by-side · Exhaustive **Current / Min / Avg / Max / Limit / Headroom / Sample Count** statistics table |
-| **`3`** | **Tensix** *(Core Utilization Squares)* | Every Tensix core rendered as an individual geometric small square (`4×2`) that smoothly **fills up and drains down across 16 vertical levels** (`▁`–`█`) with dynamic heat shading · Harvested rows clearly marked (`░░`) · Toggle **`v`** for live `%` overlays inside each square and **`g`** for compact (`2×1`) mode · Aggregate mean gauge, peak `(X, Y)` core, `▲ rising / ▼ draining` counters, 4-bucket load histogram, utilization sparkline, and per-row NoC activity bars |
-| **`4`** | **Silicon** *(Die & Firmware)* | Thermal-tinted Unicode **Tensix Core Die Floorplan** visualizing active vs harvested Tensix rows, DRAM channels, ARC core, PCIe endpoint, and Wormhole/Blackhole Ethernet cores · Clock domains · Complete firmware manifest · Silicon specs (`L1 SRAM`, `DRAM`, `NoC`, `Matrix precisions`) · Raw `/sys/class/tenstorrent/tenstorrent!N/*` attributes |
-| **`5`** | **PCIe** *(Fabric Diagnostics)* | Visual per-lane PCIe link visualizer (`██` active vs `░░` unused) · Unidirectional GB/s bandwidth gauge & automatic degradation warning · `BAR0`–`BAR5` memory region map (`64-bit`/`Prefetch`/`MMIO`) · Full **AER** error table (Correctable / Non-Fatal / Fatal + non-zero counters) · IRQ count & rate, IOMMU group, NUMA node, CPU affinity, DMA mask, power state |
-| **`6`** | **Procs/KMD** *(Workloads & Driver)* | Live table of processes holding `/dev/tenstorrent/*` (`PID`, `User`, `Cards`, `FDs`, `Threads`, `RSS`, `CPU(s)`, `Command`) · Full wrapped command-line & memory inspector · `tt-kmd` driver status & host context · Scrollable `/sys/module/tenstorrent/parameters/*` table |
-| **`7`** | **Alerts** *(Health & Diagnostics)* | Automated **Hardware Health Audit Matrix** (`Thermal`, `Power`, `VCore`, `PCIe Link`, `AER`, `FW`, `Overall` per card) · Scrollable timestamped event stream tracking PCIe degradation, thermal alerts, AER jumps, process attach/detach, theme switches, and JSON exports |
+| **`1`** | **Overview** *(Mission Control)* | Clickable multi-card Fleet Summary table · 5-rail horizontal gauges (`ASIC Temp`, `Board Power`, `Current/TDC`, `VCore`, `AICLK`) + `MHz/W`, `V×I`, and session energy (`⚡ Wh` & `$` cost) · Real-time Braille Power & Thermal trace · `AICLK` sparkline · Hardware identity & active processes |
+| **`2`** | **Telemetry** *(Deep Oscilloscope)* | 4 high-resolution Braille `Chart` oscilloscopes (`Power`, `Temperature`, `Current`, `AICLK` + VCore readout) · Press **`a`** for **Fleet Overlay Mode** · Exhaustive **Current / Min / Avg / Max / Limit / Headroom / Samples** stats table |
+| **`3`** | **Tensix** *(Clickable Core Squares)* | Every Tensix core rendered as an individual geometric small square (`4×2`) filling/draining across **16 vertical levels** (`▁`–`█`) · **Click any core square** (or step via `w/a/x/d`, `Esc` clears) to lock the **Core Inspector** with a 48-tick per-core sparkline, `▲/▼` trend, and L1 SRAM info · Toggle **`v`** for `%` overlays and **`g`** for compact (`2×1`) mode |
+| **`4`** | **Silicon** *(Die & Firmware)* | Thermal-tinted Unicode **Tensix Core Die Floorplan** · Clock domains · Complete firmware manifest · Silicon specs (`L1 SRAM`, `DRAM`, `NoC`, `Matrix precisions`) · Raw `/sys/class/tenstorrent/tenstorrent!N/*` attributes |
+| **`5`** | **PCIe** *(Link, Topology Tree & AER)* | Visual per-lane PCIe link visualizer + bandwidth gauge · **Live PCIe Bus Topology & Switch Bottleneck Tree** walking CPU Root Ports → switches → card endpoint & flagging shared NICs · `BAR0`–`BAR5` map · Full **AER** breakdown · IRQ/IOMMU/NUMA/DMA |
+| **`6`** | **Net/Sys** *(Network, Fabric & Host)* | Live host NICs table (`RX`/`TX` rate, pkts/s, errors/drops, PCIe BDF) · Dual-trace Braille **Network Throughput Oscilloscope** · Tenstorrent 100GbE/400GbE mesh fabric status · Active TCP listening ports attributed to Tenstorrent workloads · **Per-core host CPU load bars**, RAM/Swap, Disk R/W MB/s, and **host `hwmon` chassis thermal correlation** |
+| **`7`** | **Procs/KMD** *(Workloads & Driver)* | Live `/dev/tenstorrent/*` processes · Full command-line inspector + auto-detected **`tt-metal` Watcher files** · `tt-kmd` driver status & scrollable `/sys/module/tenstorrent/parameters/*` |
+| **`8`** | **Alerts** *(Health & Diagnostics)* | Automated **Hardware Health Audit Matrix** per card · Scrollable timestamped event stream for PCIe degradation, thermal alerts, AER jumps, process attach/detach, Flight Recorder, and Prometheus events |
 
 ---
 
@@ -163,16 +167,19 @@ Because `tt-top` uses passive `sysfs`/`hwmon`/`procfs` reads:
 Usage: tt-top [OPTIONS]
 
 Options:
-  -t, --theme <THEME>        Initial color scheme for the TUI [default: tenstorrent]
-                             [possible values: tenstorrent, cyberpunk, phosphor, amber,
-                              nord, gruvbox, dracula, high-contrast]
-  -i, --interval <INTERVAL>  Telemetry polling interval in milliseconds (100 - 10000) [default: 500]
-  -d, --demo                 Run with simulated 4-card Tenstorrent fleet
-                             (Grayskull e150/e75, Wormhole n300, Blackhole p150)
+  -t, --theme <THEME>        Initial color scheme (overrides ~/.config/tt-top/config.toml)
+                             [tenstorrent, cyberpunk, phosphor, amber, nord, gruvbox, dracula, high-contrast]
+  -i, --interval <INTERVAL>  Telemetry polling interval in milliseconds (50 - 10000; adjust live with +/-)
+  -d, --demo                 Run with simulated 4-card Tenstorrent fleet (GS e150/e75, WH n300, BH p150)
       --once                 Print a utilitarian one-shot hardware telemetry summary table and exit
       --json                 Output exhaustive fleet telemetry snapshot as pretty JSON and exit
       --list-themes          List all built-in color schemes and exit
   -c, --card <CARD>          Initial selected card index (0-based) [default: 0]
+      --record <CSV_PATH>    Stream continuous CSV telemetry (Flight Recorder; also toggleable via 'W')
+      --prometheus <ADDR>    Start built-in Prometheus /metrics HTTP exporter (e.g. 127.0.0.1:9108)
+      --prometheus-only      Run headless Prometheus exporter without TUI (requires --prometheus)
+      --kwh-rate <USD>       Electricity rate in USD/kWh for live session energy cost estimation
+      --no-config            Do not read or save ~/.config/tt-top/config.toml
   -h, --help                 Print help
   -V, --version              Print version
 ```
@@ -180,24 +187,24 @@ Options:
 ### Common Examples
 
 ```bash
-# Launch live interactive TUI with default Tenstorrent Teal theme
+# Launch live interactive TUI (auto-saves theme & refresh rate to ~/.config/tt-top/config.toml)
 tt-top
 
-# Launch with Cyberpunk Neon theme at a fast 250ms polling rate
-tt-top --theme cyberpunk --interval 250
+# Launch with Cyberpunk Neon theme at 10 Hz (100ms) and record a benchmark trace to CSV
+tt-top --theme cyberpunk --interval 100 --record run1.csv
 
-# Preview all 6 views and 8 themes without physical cards (4-card Grayskull/Wormhole/Blackhole sim)
+# Run TUI with a live Prometheus /metrics server for Grafana dashboards simultaneously
+tt-top --prometheus 0.0.0.0:9108 --kwh-rate 0.14
+
+# Run headless Prometheus exporter daemon only (ideal for systemd / Docker)
+tt-top --prometheus 0.0.0.0:9108 --prometheus-only
+
+# Preview all 8 views and 8 themes without physical cards (4-card Grayskull/Wormhole/Blackhole sim)
 tt-top --demo
 
-# Fast one-shot hardware status table (great over SSH or with watch)
+# Fast one-shot hardware status table or machine-readable JSON pipeline
 tt-top --once
-watch -n 1 tt-top --once
-
-# Pipe full structured JSON telemetry into jq for automation / CI / monitoring
-tt-top --json | jq '.cards[] | {ordinal, card_type, temp: .sensors.asic_temp_c, power_w: .sensors.power_w, aiclk: .clocks.aiclk_mhz, link_degraded: .pcie.link_degraded}'
-
-# Print all built-in color scheme slugs and descriptions
-tt-top --list-themes
+tt-top --json | jq '.cards[] | {ordinal, card_type, temp: .sensors.asic_temp_c, power_w: .sensors.power_w, hops: (.pcie.topology_hops | length)}'
 ```
 
 ---
@@ -206,22 +213,20 @@ tt-top --list-themes
 
 | Key | Action |
 | :--- | :--- |
-| **`1` – `7`** | Jump directly to view (`1` Overview, `2` Telemetry, `3` Tensix, `4` Silicon, `5` PCIe, `6` Procs/KMD, `7` Alerts) |
-| **`Tab` / `Shift+Tab`** | Cycle forward / backward through views |
-| **`↑` / `↓`** or **`j` / `k`** | Switch selected Tenstorrent card (or scroll active list in Procs / Alerts tabs) |
+| **`1` – `8`** | Jump directly to view (`1` Overview, `2` Telemetry, `3` Tensix, `4` Silicon, `5` PCIe, `6` Net/Sys, `7` Procs/KMD, `8` Alerts) |
+| **`Tab` / Mouse Click** | Cycle views or click any tab, Overview card row, or Tensix core square |
+| **`↑` / `↓` / Scroll Wheel** | Switch selected card (or scroll active list in Procs / Alerts tabs) |
 | **`←` / `→`** or **`h` / `l`** | Switch previous / next Tenstorrent card from any tab |
-| **`PgUp` / `PgDn`** | Scroll `tt-kmd` kernel parameters table (Tab 6) or Event log (Tab 7) |
-| **`v` / `g`** | Toggle `%` numeric labels / Full (`4×2`) vs Compact (`2×1`) filling squares in Tab 3 (`Tensix`) |
-| **`c`** | Open interactive **Color Scheme Picker** modal with live preview |
-| **`t` / `T`** | Instantly cycle next / previous color scheme |
-| **`Space`** | Pause / resume live polling (freeze oscilloscopes to inspect spikes) |
+| **`PgUp` / `PgDn`** | Scroll `tt-kmd` kernel parameters (Tab 7) or Event log (Tab 8) |
+| **`+` / `-`** | Increase / decrease live refresh rate (`0.2 Hz / 5000ms` … `20 Hz / 50ms`) |
+| **`c` (then `1`–`8`)** | Open interactive **Color Scheme Picker** modal with live preview |
+| **`t` / `T`** | Instantly cycle next / previous color scheme (auto-saved to `config.toml`) |
+| **`v` / `g` / `w,a,x,d`** | Tab 3 (`Tensix`): toggle `%` overlays / tile size / step locked core (`Esc` clears) |
+| **`W`** | Start / stop continuous CSV **Flight Recorder** (`● REC`) |
+| **`Space` / `f`** | Pause-resume live polling / Force immediate telemetry poll |
 | **`a`** | Toggle **Fleet Overlay** vs Single-Card charts in Tab 2 (`Telemetry`) |
-| **`+` / `-`** | Adjust polling speed live (`100ms`, `250ms`, `500ms`, `1000ms`, `2000ms`, `5000ms`) |
-| **`f`** | Force an immediate telemetry refresh |
-| **`s`** | Export complete JSON snapshot to `tt-top-snapshot-YYYYMMDD-HHMMSS.json` |
-| **`r`** | Reset telemetry history ring buffers and Min/Avg/Max statistics |
-| **`?`** | Toggle Help & Keybindings modal |
-| **`q`** / **`Ctrl+C`** | Cleanly restore terminal and exit |
+| **`s` / `r`** | Export JSON snapshot / Reset telemetry history, energy (`Wh`), & stats |
+| **`?` / `q` / `Ctrl+C`** | Toggle Help modal / Cleanly restore terminal & exit |
 
 ---
 
@@ -292,26 +297,30 @@ tt-top/
 ├── src/
 │   ├── main.rs                 # Terminal lifecycle, panic-safe restore, non-blocking event loop
 │   ├── lib.rs                  # Public module exports for integration & TestBackend testing
-│   ├── cli.rs                  # Clap CLI parser, --once formatter, --list-themes
-│   ├── app.rs                  # App state, 240-pt history ingestion, health auditor, JSON export
+│   ├── cli.rs                  # Clap CLI parser (--once, --json, --record, --prometheus, --kwh-rate)
+│   ├── config.rs               # Persistent ~/.config/tt-top/config.toml loader & saver
+│   ├── prometheus.rs           # Built-in zero-dep HTTP /metrics & /healthz Prometheus exporter
+│   ├── recorder.rs             # Continuous CSV Flight Recorder ('W' / --record)
+│   ├── app.rs                  # App state, 240-pt histories, energy integrator, mouse & key handler
 │   ├── theme.rs                # 8 built-in color schemes with semantic tokens & swatch previews
 │   ├── telemetry/
 │   │   ├── mod.rs              # TelemetrySource abstraction (Sysfs vs Demo)
-│   │   ├── types.rs            # Strongly typed Serde telemetry models & silicon arch specs
-│   │   ├── sysfs.rs            # Passive Linux sysfs, hwmon, PCIe, /proc & tt-kmd collector
-│   │   └── demo.rs             # Realistic 4-card multi-generation fleet simulator (--demo)
+│   │   ├── types.rs            # Strongly typed Serde telemetry models, PCIe hops, Net/Host & Tensix grid
+│   │   ├── sysfs.rs            # Passive Linux sysfs, hwmon, PCIe topology, /sys/class/net, /proc & tt-kmd
+│   │   └── demo.rs             # Realistic 4-card multi-generation fleet + network/CPU simulator (--demo)
 │   └── ui/
-│       ├── mod.rs              # Root frame, header bar, tab bar, gauges, footer & toasts
-│       ├── overview.rs         # Tab 1: Mission Control overview
+│       ├── mod.rs              # Root frame, Hz/REC/Wh header, clickable tabs, footer & resize guard
+│       ├── overview.rs         # Tab 1: Mission Control overview + energy readout
 │       ├── telemetry.rs        # Tab 2: 4-panel Braille oscilloscopes & fleet overlay
-│       ├── tensix.rs           # Tab 3: Per-core Tensix utilization filling squares matrix
+│       ├── tensix.rs           # Tab 3: Clickable 16-level filling Tensix core squares + Core Inspector
 │       ├── silicon.rs          # Tab 4: Tensix die floorplan, clocks, FW & raw sysfs
-│       ├── pcie.rs             # Tab 5: PCIe link/lanes, BARs, AER, IRQ/IOMMU/NUMA
-│       ├── processes.rs        # Tab 6: Live client processes & tt-kmd parameters
-│       ├── events.rs           # Tab 7: Health audit matrix & live event log
-│       └── modals.rs           # Live-preview Theme Picker & Help modals
+│       ├── pcie.rs             # Tab 5: PCIe link/lanes, live Bus Topology Tree, BARs, AER, IRQ/IOMMU
+│       ├── netsys.rs           # Tab 6: Host NICs, RX/TX scope, TCP sockets, mesh fabric, CPU & chassis hwmon
+│       ├── processes.rs        # Tab 7: Live client processes, tt-metal watcher & tt-kmd parameters
+│       ├── events.rs           # Tab 8: Health audit matrix & live event log
+│       └── modals.rs           # Live-preview Theme Picker (1-8) & Help modals
 └── tests/
-    └── integration_tests.rs    # Parser, theme, demo & Ratatui TestBackend rendering tests (all 6 tabs × 8 themes)
+    └── integration_tests.rs    # 17 unit, adversarial, mouse, Prometheus, recorder & TestBackend tests
 ```
 
 ---

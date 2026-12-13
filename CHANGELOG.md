@@ -2,9 +2,22 @@
 
 All notable changes to **`tt-top`** are documented in this file.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-13
 
 ### Added
+- **Upgraded `+` / `-` Refresh Rate Control**: Expanded live refresh rates across `50ms` (`20 Hz`) to `5000ms` (`0.2 Hz`) with clear `Hz·ms` header & toast readouts.
+- **Tab 6 (`Net/Sys`) — Networking, Mesh Fabric & Host Bottleneck Telemetry** (`src/ui/netsys.rs`):
+  - Live host NICs from `/sys/class/net/*` (`operstate`, speed, RX/TX throughput, packets/sec, errors/drops, PCIe BDF) + dual-trace Braille RX/TX Mbps oscilloscope.
+  - Active TCP/TCP6 listening sockets (`/proc/net/tcp*`) attributed to live Tenstorrent processes (`vllm-tt`, `ttnn-train`, etc.) and API/metrics ports.
+  - Tenstorrent inter-chip Ethernet mesh fabric summary (100GbE Wormhole / 400GbE Blackhole / PCIe Grayskull).
+  - Per-core host CPU utilization bars (`/proc/stat`), RAM/Swap pressure, NVMe/block Disk R/W MB/s (`/proc/diskstats`), and host chassis `hwmon` thermal correlation (`k10temp`, `nvme`, `amdgpu`, motherboard VRM) alongside peak Tenstorrent ASIC temp.
+- **Live PCIe Bus Topology & Bottleneck Tree** (Tab 5 `PCIe`): Walks real sysfs upstream Root Ports and switches, highlighting link downgrades and NICs sharing the same PCIe switch.
+- **Interactive Mouse Support & Clickable Tensix Core Inspector**: Click tabs, Overview card rows, scroll lists with the wheel, and click any Tensix core square in Tab 3 (or step with `w/a/x/d`, `Esc` clear) to inspect its live gauge, `▲/▼` delta, 48-tick per-core sparkline, and L1 SRAM.
+- **Flight Recorder (`src/recorder.rs`)**: Press `W` (or `--record <csv>`) for continuous timestamped multi-card CSV logging with live `● REC(N)` header indicator.
+- **Built-in Prometheus `/metrics` Exporter (`src/prometheus.rs`)**: `--prometheus <addr>` (and headless `--prometheus-only`) serves Prometheus text exposition format with zero extra daemons.
+- **Session Energy (`Wh`/`kWh`) & Electricity Cost Tracker**: Integrates board wattage over time per card & fleet-wide (`--kwh-rate`).
+- **Persistent Config (`~/.config/tt-top/config.toml`)**: Auto-saves theme, refresh rate, Tensix tile mode, energy rate, and alert thresholds (`--no-config` to bypass).
+- **`tt-metal` Watcher Auto-Detection**: Surfaces open `tt-metal` watcher files held by active Tenstorrent processes in Tab 7 (`Procs/KMD`).
 - **Tab 3: `Tensix` Core Utilization Squares Matrix** (`src/ui/tensix.rs`, `TensixCoreGrid`):
   - Renders every Tensix core on the selected card as an individual geometric small square (`4×2`) that smoothly fills and drains across 16 bottom-to-top vertical levels (`▁`–`█`) with dynamic theme-aware heat colors and clear harvested row indicators (`░░`).
   - Interactive display toggles: **`v`** for `%` numeric overlay inside each core square and **`g`** for compact (`2×1`) vs full geometric (`4×2`) tiles (with automatic responsive fallback for smaller terminals).

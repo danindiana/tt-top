@@ -1,12 +1,19 @@
-use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use std::collections::HashMap;
+use std::io::{Read, Write};
+use std::net::TcpStream;
+
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 
-use tt_top::app::{ActiveTab, App, Modal};
+use tt_top::app::{ActiveTab, App, Modal, POLL_INTERVALS_MS};
 use tt_top::cli::format_once_report;
+use tt_top::config::UserConfig;
+use tt_top::prometheus::render_prometheus_metrics;
 use tt_top::telemetry::TelemetrySource;
 use tt_top::telemetry::sysfs::{
-    parse_aer_counters, parse_pci_resource_bars, parse_tenstorrent_ordinal, sanitize_display,
+    parse_aer_counters, parse_pci_resource_bars, parse_proc_net_tcp, parse_tenstorrent_ordinal,
+    sanitize_display,
 };
 use tt_top::telemetry::types::{
     MetricStats, SensorTelemetry, SiliconArch, pcie_speed_to_gen_and_gbs_per_lane, safe_unit_ratio,
@@ -400,13 +407,166 @@ fn test_keyboard_state_machine_and_modals() {
     assert_eq!(app.modal, Modal::None);
     assert_eq!(app.theme_id, ThemeId::Amber);
 
-    // Pause / poll rate / Ctrl+C
+    // Pause / poll rate (+ increases Hz, - decreases Hz) / Ctrl+C
     app.handle_key(press(KeyCode::Char(' ')));
     assert!(app.paused);
     app.handle_key(press(KeyCode::Char('+')));
     assert_eq!(app.poll_interval_ms, 250);
+    assert!((app.refresh_hz() - 4.0).abs() < 0.01);
+    app.handle_key(press(KeyCode::Char('+')));
+    assert_eq!(app.poll_interval_ms, 200);
     app.handle_key(press(KeyCode::Char('-')));
-    assert_eq!(app.poll_interval_ms, 500);
+    assert_eq!(app.poll_interval_ms, 250);
     app.handle_key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
     assert!(app.should_quit);
+}
+
+#[test]
+fn test_refresh_rate_bounds_and_hz_labels() {
+    let source = TelemetrySource::new(true);
+    let mut app = App::new(source, ThemeId::Tenstorrent, 500, 0);
+    for _ in 0..20 {
+        app.increase_refresh_rate();
+    }
+    assert_eq!(app.poll_interval_ms, POLL_INTERVALS_MS[0]); // 50ms = 20Hz
+    assert!(app.refresh_rate_label().contains("20Hz"));
+
+    for _ in 0..20 {
+        app.decrease_refresh_rate();
+    }
+    assert_eq!(app.poll_interval_ms, *POLL_INTERVALS_MS.last().unwrap()); // 5000ms = 0.2Hz
+    assert!(app.refresh_rate_label().contains("0.2Hz"));
+}
+
+#[test]
+fn test_mouse_click_tabs_cards_and_tensix_core_inspector() {
+    let source = TelemetrySource::new(true);
+    let mut app = App::new(source, ThemeId::Tenstorrent, 500, 0);
+    let backend = TestBackend::new(150, 44);
+    let mut terminal = Terminal::new(backend).unwrap();
+
+    // Render Overview to populate tab + card hit boxes
+    terminal.draw(|f| ui::render(f, &app)).unwrap();
+
+    // Click Tab 3 (Tensix)
+    let tensix_rect = app
+        .hit_regions
+        .borrow()
+        .tab_rects
+        .iter()
+        .find(|(_, tab)| *tab == ActiveTab::Tensix)
+        .unwrap()
+        .0;
+    app.handle_mouse(MouseEvent {
+        kind: MouseEventKind::Down(MouseButton::Left),
+        column: tensix_rect.x + 1,
+        row: tensix_rect.y,
+        modifiers: KeyModifiers::NONE,
+    });
+    assert_eq!(app.active_tab, ActiveTab::Tensix);
+
+    // Render Tensix tab to populate core square hit boxes
+    terminal.draw(|f| ui::render(f, &app)).unwrap();
+    let core_hit = app
+        .hit_regions
+        .borrow()
+        .tensix_core_cells
+        .iter()
+        .find(|(_, r, c)| *r == 2 && *c == 5)
+        .copied()
+        .expect("core (2,5) hit box exists");
+
+    app.handle_mouse(MouseEvent {
+        kind: MouseEventKind::Down(MouseButton::Left),
+        column: core_hit.0.x + 1,
+        row: core_hit.0.y,
+        modifiers: KeyModifiers::NONE,
+    });
+    assert_eq!(app.selected_core, Some((2, 5)));
+
+    // Render locked Core Inspector and step with w/a/x/d + Esc clear
+    terminal.draw(|f| ui::render(f, &app)).unwrap();
+    let rendered: String = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect();
+    assert!(rendered.contains("Core Inspector (X05, Y02)"));
+
+    app.handle_key(KeyEvent::new(KeyCode::Char('d'), KeyModifiers::NONE));
+    assert_eq!(app.selected_core, Some((2, 6)));
+    app.handle_key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+    assert_eq!(app.selected_core, None);
+}
+
+#[test]
+fn test_prometheus_http_endpoint_and_flight_recorder_and_config() {
+    // Config TOML round-trip
+    let cfg = UserConfig {
+        theme: "cyberpunk".into(),
+        poll_interval_ms: 250,
+        tensix_show_pct: true,
+        tensix_compact: false,
+        kwh_rate_usd: 0.18,
+        warn_temp_margin_c: 6.0,
+        warn_power_pct: 88.0,
+    };
+    let toml_str = toml::to_string(&cfg).unwrap();
+    let parsed: UserConfig = toml::from_str(&toml_str).unwrap();
+    assert_eq!(parsed.theme_id(), ThemeId::Cyberpunk);
+    assert_eq!(parsed.poll_interval_ms, 250);
+
+    // Flight Recorder CSV export
+    let source = TelemetrySource::new(true);
+    let mut app = App::new(source, ThemeId::Tenstorrent, 500, 0);
+    let tmp_csv =
+        std::env::temp_dir().join(format!("tt-top-test-trace-{}.csv", std::process::id()));
+    let _ = std::fs::remove_file(&tmp_csv);
+    app.attach_recorder(Some(tmp_csv.clone())).unwrap();
+    app.refresh();
+    app.refresh();
+    let rows = app.recorder.as_ref().unwrap().rows_written;
+    assert_eq!(rows, 8); // 2 refreshes * 4 demo cards
+    app.toggle_recording();
+    assert!(app.recorder.is_none());
+    let csv_body = std::fs::read_to_string(&tmp_csv).unwrap();
+    assert!(csv_body.starts_with("timestamp,ordinal,card_type"));
+    assert!(csv_body.contains("Grayskull"));
+    let _ = std::fs::remove_file(&tmp_csv);
+
+    // Live Prometheus HTTP /metrics endpoint on ephemeral port
+    let bound = app.attach_prometheus("127.0.0.1:0").unwrap();
+    let mut stream = TcpStream::connect(&bound).unwrap();
+    stream
+        .write_all(b"GET /metrics HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        .unwrap();
+    let mut resp = String::new();
+    stream.read_to_string(&mut resp).unwrap();
+    assert!(resp.contains("200 OK"));
+    assert!(resp.contains("tt_asic_temperature_celsius"));
+    assert!(resp.contains("tt_tensix_utilization_ratio"));
+    assert!(resp.contains("tt_session_energy_wh"));
+    assert!(resp.contains("tt_net_rx_bytes_per_sec"));
+
+    let rendered = render_prometheus_metrics(&app.snapshot, &app.tensix_grids, &app.energy_wh);
+    assert!(rendered.contains("tt_fleet_cards_total 4"));
+}
+
+#[test]
+fn test_parse_proc_net_tcp_listening_sockets() {
+    let sample = "\
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000:1F40 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 55511 1 0 100 0 0 10 0
+   1: 0100007F:2394 00000000:0000 01 00000000:00000000 00:00000000 00000000  1000        0 55512 1 0 100 0 0 10 0
+";
+    let mut owners = HashMap::new();
+    owners.insert(55511, (42305, "vllm-tt".to_string(), true));
+    let sockets = parse_proc_net_tcp(sample, "tcp", &owners);
+    assert_eq!(sockets.len(), 1);
+    assert_eq!(sockets[0].local_addr, "0.0.0.0");
+    assert_eq!(sockets[0].port, 8000);
+    assert_eq!(sockets[0].owner_comm.as_deref(), Some("vllm-tt"));
+    assert!(sockets[0].is_tt_process);
 }

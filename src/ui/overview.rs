@@ -36,7 +36,16 @@ pub fn render(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 
     if let Some(card) = app.selected_card() {
         let hist = app.selected_card_history();
-        render_selected_gauges(frame, middle[0], card, hist, theme);
+        let card_wh = app.energy_wh.get(&card.ordinal).copied().unwrap_or(0.0);
+        render_selected_gauges(
+            frame,
+            middle[0],
+            card,
+            hist,
+            card_wh,
+            app.kwh_rate_usd,
+            theme,
+        );
         render_live_charts(frame, middle[1], card, hist, theme);
 
         let bottom = Layout::default()
@@ -206,7 +215,7 @@ fn render_fleet_table(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         .header(header)
         .block(panel_block(
             format!(
-                "Tenstorrent Fleet Summary ({} Device{})",
+                "Tenstorrent Fleet Summary ({} Device{}) [Click row or ↑/↓]",
                 app.snapshot.cards.len(),
                 if app.snapshot.cards.len() == 1 {
                     ""
@@ -219,6 +228,21 @@ fn render_fleet_table(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         ))
         .column_spacing(1);
 
+    // Record clickable card row hit regions (header occupies inner.y, rows start at inner.y + 1)
+    {
+        let mut hits = app.hit_regions.borrow_mut();
+        let inner_y = area.y.saturating_add(2);
+        for idx in 0..app.snapshot.cards.len() {
+            let row_y = inner_y.saturating_add(idx as u16);
+            if row_y < area.y + area.height.saturating_sub(1) {
+                hits.overview_card_rows.push((
+                    Rect::new(area.x + 1, row_y, area.width.saturating_sub(2), 1),
+                    idx,
+                ));
+            }
+        }
+    }
+
     frame.render_widget(table, area);
 }
 
@@ -227,6 +251,8 @@ fn render_selected_gauges(
     area: Rect,
     card: &CardSnapshot,
     hist: Option<&CardHistory>,
+    card_wh: f64,
+    kwh_rate_usd: f64,
     theme: &Theme,
 ) {
     let block = panel_block(
@@ -359,20 +385,26 @@ fn render_selected_gauges(
         .map(|h| (h.power_stats.min, h.power_stats.max))
         .unwrap_or((0.0, 0.0));
 
+    let cost_usd = (card_wh / 1000.0) * kwh_rate_usd;
     let extra = Line::from(vec![
-        Span::styled("Efficiency: ", theme.muted_style()),
+        Span::styled("Eff: ", theme.muted_style()),
         Span::styled(
             eff,
             Style::default()
                 .fg(theme.accent)
                 .add_modifier(Modifier::BOLD),
         ),
-        Span::styled(" │ V×I Rail: ", theme.muted_style()),
+        Span::styled(" │ V×I: ", theme.muted_style()),
         Span::styled(vi_w, Style::default().fg(theme.text)),
-        Span::styled(" │ Pwr Range: ", theme.muted_style()),
+        Span::styled(" │ ", theme.muted_style()),
         Span::styled(
-            format!("{p_min:.1}–{p_max:.1}W"),
+            format!("{p_min:.0}–{p_max:.0}W"),
             Style::default().fg(theme.accent_alt),
+        ),
+        Span::styled(" │ ⚡", theme.muted_style()),
+        Span::styled(
+            format!("{card_wh:.2}Wh (${cost_usd:.4})"),
+            Style::default().fg(theme.ok),
         ),
     ]);
     frame.render_widget(Paragraph::new(extra), layout[9]);

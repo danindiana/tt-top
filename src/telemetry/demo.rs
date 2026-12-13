@@ -1,8 +1,9 @@
 use chrono::Local;
 
 use super::types::{
-    AerCounters, CardSnapshot, ClockTelemetry, FirmwareInfo, FleetSnapshot, HostInfo, KmdInfo,
-    PcieBar, PcieInfo, ProcessInfo, SensorTelemetry, SiliconArch, compute_card_status,
+    AerCounters, CardSnapshot, ClockTelemetry, FirmwareInfo, FleetSnapshot, HostInfo, HostSensor,
+    KmdInfo, ListeningSocket, NetInterfaceInfo, NetworkTelemetry, PcieBar, PcieHop, PcieInfo,
+    ProcessInfo, SensorTelemetry, SiliconArch, compute_card_status,
 };
 
 pub struct DemoCollector {
@@ -198,6 +199,7 @@ impl DemoCollector {
                 cpu_time_secs: 1420.5 + self.tick as f64 * 0.4,
                 card_ordinals: vec![0, 1],
                 fd_count: 2,
+                watcher_files: vec!["tt-metal/generated/watcher/kernel_names.txt".into()],
             },
             ProcessInfo {
                 pid: 42188,
@@ -212,6 +214,7 @@ impl DemoCollector {
                 cpu_time_secs: 4890.2 + self.tick as f64 * 0.9,
                 card_ordinals: vec![2],
                 fd_count: 2,
+                watcher_files: vec!["tt-metal/generated/watcher/watcher.log".into()],
             },
             ProcessInfo {
                 pid: 42305,
@@ -226,6 +229,7 @@ impl DemoCollector {
                 cpu_time_secs: 9120.0 + self.tick as f64 * 1.1,
                 card_ordinals: vec![3],
                 fd_count: 1,
+                watcher_files: vec![],
             },
         ];
 
@@ -235,6 +239,104 @@ impl DemoCollector {
             .iter()
             .filter_map(|c| c.sensors.asic_temp_c)
             .fold(0.0_f64, f64::max);
+
+        let rx_25g = (420.0 + 280.0 * gs0_wave) * 1024.0 * 1024.0;
+        let tx_25g = (310.0 + 210.0 * wh_wave) * 1024.0 * 1024.0;
+        let rx_1g = (18.0 + 12.0 * bh_wave) * 1024.0 * 1024.0;
+        let tx_1g = (24.0 + 15.0 * gs1_wave) * 1024.0 * 1024.0;
+
+        let network = NetworkTelemetry {
+            interfaces: vec![
+                NetInterfaceInfo {
+                    name: "ens1f0np0".into(),
+                    operstate: "up".into(),
+                    speed_mbps: Some(25_000),
+                    mac_addr: "b8:ce:f6:42:10:a0".into(),
+                    pcie_bdf: Some("0000:c1:00.0".into()),
+                    is_loopback: false,
+                    is_virtual: false,
+                    rx_bytes_total: 42_800_000_000 + self.tick * 450_000_000,
+                    tx_bytes_total: 31_200_000_000 + self.tick * 340_000_000,
+                    rx_bytes_per_sec: rx_25g,
+                    tx_bytes_per_sec: tx_25g,
+                    rx_packets_per_sec: 48_200.0 + 22_000.0 * gs0_wave,
+                    tx_packets_per_sec: 39_100.0 + 18_000.0 * wh_wave,
+                    rx_errors: 0,
+                    tx_errors: 0,
+                    rx_drops: 0,
+                    tx_drops: 0,
+                },
+                NetInterfaceInfo {
+                    name: "enp12s0f1".into(),
+                    operstate: "up".into(),
+                    speed_mbps: Some(1_000),
+                    mac_addr: "04:42:1a:91:c4:01".into(),
+                    pcie_bdf: Some("0000:0c:00.1".into()),
+                    is_loopback: false,
+                    is_virtual: false,
+                    rx_bytes_total: 1_900_000_000 + self.tick * 18_000_000,
+                    tx_bytes_total: 2_600_000_000 + self.tick * 24_000_000,
+                    rx_bytes_per_sec: rx_1g,
+                    tx_bytes_per_sec: tx_1g,
+                    rx_packets_per_sec: 14_200.0,
+                    tx_packets_per_sec: 18_900.0,
+                    rx_errors: 0,
+                    tx_errors: 0,
+                    rx_drops: 0,
+                    tx_drops: 0,
+                },
+                NetInterfaceInfo {
+                    name: "docker0".into(),
+                    operstate: "down".into(),
+                    speed_mbps: None,
+                    mac_addr: "02:42:ac:11:00:01".into(),
+                    pcie_bdf: None,
+                    is_loopback: false,
+                    is_virtual: true,
+                    ..Default::default()
+                },
+            ],
+            listening_sockets: vec![
+                ListeningSocket {
+                    proto: "tcp".into(),
+                    local_addr: "0.0.0.0".into(),
+                    port: 8000,
+                    inode: 991_001,
+                    owner_pid: Some(42305),
+                    owner_comm: Some("vllm-tt".into()),
+                    is_tt_process: true,
+                },
+                ListeningSocket {
+                    proto: "tcp".into(),
+                    local_addr: "0.0.0.0".into(),
+                    port: 29500,
+                    inode: 991_002,
+                    owner_pid: Some(42188),
+                    owner_comm: Some("ttnn-train".into()),
+                    is_tt_process: true,
+                },
+                ListeningSocket {
+                    proto: "tcp".into(),
+                    local_addr: "127.0.0.1".into(),
+                    port: 9108,
+                    inode: 991_003,
+                    owner_pid: Some(std::process::id()),
+                    owner_comm: Some("tt-top".into()),
+                    is_tt_process: false,
+                },
+            ],
+            total_rx_bytes_per_sec: rx_25g + rx_1g,
+            total_tx_bytes_per_sec: tx_25g + tx_1g,
+        };
+
+        let per_cpu_util: Vec<f64> = (0..16)
+            .map(|c| {
+                let phase = t * 0.7 + c as f64 * 0.45;
+                (22.0 + 48.0 * (0.5 + 0.5 * phase.sin()) + if c < 4 { 18.0 } else { 0.0 })
+                    .clamp(4.0, 98.0)
+            })
+            .collect();
+        let cpu_util_pct = per_cpu_util.iter().sum::<f64>() / per_cpu_util.len() as f64;
 
         FleetSnapshot {
             timestamp: Local::now(),
@@ -246,8 +348,32 @@ impl DemoCollector {
                 load_avg: (3.42, 2.89, 2.54),
                 mem_total_mb: 131_072,
                 mem_used_mb: 44_620,
-                cpu_count: 32,
+                swap_total_mb: 8_192,
+                swap_used_mb: 128,
+                cpu_count: 16,
+                cpu_util_pct,
+                per_cpu_util,
+                disk_read_mbs: 142.0 + 88.0 * gs0_wave,
+                disk_write_mbs: 34.0 + 26.0 * wh_wave,
+                chassis_sensors: vec![
+                    HostSensor {
+                        chip: "k10temp".into(),
+                        label: "Tctl".into(),
+                        temp_c: 54.5 + 6.0 * gs0_wave,
+                    },
+                    HostSensor {
+                        chip: "nvme".into(),
+                        label: "Composite".into(),
+                        temp_c: 41.0 + 3.0 * wh_wave,
+                    },
+                    HostSensor {
+                        chip: "gigabyte_wmi".into(),
+                        label: "VRM/System".into(),
+                        temp_c: 38.0 + 2.0 * bh_wave,
+                    },
+                ],
             },
+            network,
             kmd: KmdInfo {
                 loaded: true,
                 version: "1.33".into(),
@@ -370,6 +496,7 @@ fn build_demo_card(
             is_io: false,
         }],
         aer,
+        topology_hops: build_demo_topology(ordinal, bdf, cur_link),
     };
 
     let status = compute_card_status(&sensors, &pcie, &clocks, &attached_pids);
@@ -402,5 +529,63 @@ fn build_demo_card(
         status,
         attached_pids,
         raw_sysfs_attrs,
+    }
+}
+
+fn build_demo_topology(ordinal: u32, bdf: &str, cur_link: (&str, u32, u8, f64)) -> Vec<PcieHop> {
+    if ordinal == 1 {
+        vec![
+            PcieHop {
+                bdf: "0000:00:02.1".into(),
+                current_speed: "16.0 GT/s PCIe".into(),
+                current_width: 4,
+                current_gen: 4,
+                is_endpoint: false,
+                shared_devices: vec!["enp12s0f1".into()],
+            },
+            PcieHop {
+                bdf: "0000:03:00.0".into(),
+                current_speed: "16.0 GT/s PCIe".into(),
+                current_width: 4,
+                current_gen: 4,
+                is_endpoint: false,
+                shared_devices: vec!["enp12s0f1".into()],
+            },
+            PcieHop {
+                bdf: "0000:0b:04.0".into(),
+                current_speed: "8.0 GT/s PCIe".into(),
+                current_width: 4,
+                current_gen: 3,
+                is_endpoint: false,
+                shared_devices: vec![],
+            },
+            PcieHop {
+                bdf: bdf.into(),
+                current_speed: cur_link.0.into(),
+                current_width: cur_link.1,
+                current_gen: cur_link.2,
+                is_endpoint: true,
+                shared_devices: vec![],
+            },
+        ]
+    } else {
+        vec![
+            PcieHop {
+                bdf: format!("0000:00:0{}.1", ordinal + 1),
+                current_speed: cur_link.0.into(),
+                current_width: cur_link.1,
+                current_gen: cur_link.2,
+                is_endpoint: false,
+                shared_devices: vec![],
+            },
+            PcieHop {
+                bdf: bdf.into(),
+                current_speed: cur_link.0.into(),
+                current_width: cur_link.1,
+                current_gen: cur_link.2,
+                is_endpoint: true,
+                shared_devices: vec![],
+            },
+        ]
     }
 }

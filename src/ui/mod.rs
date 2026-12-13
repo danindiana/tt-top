@@ -1,5 +1,6 @@
 pub mod events;
 pub mod modals;
+pub mod netsys;
 pub mod overview;
 pub mod pcie;
 pub mod processes;
@@ -44,6 +45,11 @@ pub fn render(frame: &mut Frame, app: &App) {
         return;
     }
 
+    // Clear previous frame hit regions before rendering
+    app.hit_regions.borrow_mut().tab_rects.clear();
+    app.hit_regions.borrow_mut().overview_card_rows.clear();
+    app.hit_regions.borrow_mut().tensix_core_cells.clear();
+
     let root = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
@@ -63,6 +69,7 @@ pub fn render(frame: &mut Frame, app: &App) {
         ActiveTab::Tensix => tensix::render(frame, root[2], app, &theme),
         ActiveTab::Silicon => silicon::render(frame, root[2], app, &theme),
         ActiveTab::Pcie => pcie::render(frame, root[2], app, &theme),
+        ActiveTab::NetSys => netsys::render(frame, root[2], app, &theme),
         ActiveTab::Processes => processes::render(frame, root[2], app, &theme),
         ActiveTab::Events => events::render(frame, root[2], app, &theme),
     }
@@ -108,10 +115,20 @@ fn render_header(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         )
     } else {
         Span::styled(
-            format!(" {}ms ", app.poll_interval_ms),
+            format!(" {} ", app.refresh_rate_label()),
             Style::default().fg(theme.text).bg(theme.gauge_bg),
         )
     };
+
+    let rec_span = app.recorder.as_ref().map(|r| {
+        Span::styled(
+            format!(" ● REC({}) ", r.rows_written),
+            Style::default()
+                .fg(theme.bg)
+                .bg(theme.crit)
+                .add_modifier(Modifier::BOLD),
+        )
+    });
 
     let power_ratio = if snap.total_power_max_w > 0.0 {
         snap.total_power_w / snap.total_power_max_w
@@ -124,7 +141,7 @@ fn render_header(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         "tt-kmd N/A".to_string()
     };
 
-    let left = Line::from(vec![
+    let mut left_spans = vec![
         Span::styled(
             " ◆ TT-TOP ",
             Style::default()
@@ -136,6 +153,12 @@ fn render_header(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         mode_span,
         Span::raw(" "),
         pause_span,
+    ];
+    if let Some(rs) = rec_span {
+        left_spans.push(Span::raw(" "));
+        left_spans.push(rs);
+    }
+    left_spans.extend(vec![
         Span::styled(" │ ", theme.muted_style()),
         Span::styled(
             &snap.host.hostname,
@@ -143,16 +166,14 @@ fn render_header(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
                 .fg(theme.title)
                 .add_modifier(Modifier::BOLD),
         ),
-        Span::styled(format!(" ({})", snap.host.kernel), theme.muted_style()),
         Span::styled(" │ ", theme.muted_style()),
         Span::styled(kmd_str, Style::default().fg(theme.accent_alt)),
         Span::styled(" │ ", theme.muted_style()),
         Span::styled(
-            format!("Cards: {}", snap.cards.len()),
+            format!("Cards:{}", snap.cards.len()),
             Style::default().fg(theme.text).add_modifier(Modifier::BOLD),
         ),
         Span::styled(" │ ", theme.muted_style()),
-        Span::styled("Fleet: ", theme.muted_style()),
         Span::styled(
             format!("{:.1}W/{:.0}W", snap.total_power_w, snap.total_power_max_w),
             Style::default()
@@ -160,14 +181,19 @@ fn render_header(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
                 .add_modifier(Modifier::BOLD),
         ),
         Span::styled(" │ ", theme.muted_style()),
-        Span::styled("Peak: ", theme.muted_style()),
         Span::styled(
             format!("{:.1}°C", snap.peak_temp_c),
             Style::default()
-                .fg(theme.ratio_color((snap.peak_temp_c / 80.0).clamp(0.0, 1.0)))
+                .fg(theme.ratio_color(safe_unit_ratio(snap.peak_temp_c / 80.0)))
                 .add_modifier(Modifier::BOLD),
         ),
+        Span::styled(" │ ", theme.muted_style()),
+        Span::styled(
+            format!("⚡{:.2}Wh", app.total_energy_wh()),
+            Style::default().fg(theme.accent_alt),
+        ),
     ]);
+    let left = Line::from(left_spans);
 
     let right = Line::from(vec![
         Span::styled("Theme: ", theme.muted_style()),
@@ -258,27 +284,41 @@ fn render_tabs(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         " No Tenstorrent cards detected (run with --demo to simulate) ".to_string()
     };
 
-    let tabs = Tabs::new(titles)
-        .block(
-            Block::default()
-                .borders(Borders::ALL)
-                .border_type(BorderType::Rounded)
-                .border_style(theme.border_style(false))
-                .title(Span::styled(
-                    " Views [1-7 / Tab] ",
-                    Style::default()
-                        .fg(theme.title)
-                        .add_modifier(Modifier::BOLD),
-                ))
-                .title_bottom(
-                    Line::from(Span::styled(
-                        selected_info,
-                        Style::default().fg(theme.accent_alt),
-                    ))
-                    .right_aligned(),
-                )
-                .style(theme.panel_style()),
+    let tabs_block = Block::default()
+        .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
+        .border_style(theme.border_style(false))
+        .title(Span::styled(
+            " Views [1-8 / Tab / Click] ",
+            Style::default()
+                .fg(theme.title)
+                .add_modifier(Modifier::BOLD),
+        ))
+        .title_bottom(
+            Line::from(Span::styled(
+                selected_info,
+                Style::default().fg(theme.accent_alt),
+            ))
+            .right_aligned(),
         )
+        .style(theme.panel_style());
+
+    // Record exact clickable tab rectangles
+    let tabs_inner = tabs_block.inner(area);
+    {
+        let mut hits = app.hit_regions.borrow_mut();
+        hits.tab_bar = Some(tabs_inner);
+        let mut cursor_x = tabs_inner.x + 1;
+        for tab in ActiveTab::ALL {
+            let w = (tab.title().chars().count() + 2) as u16;
+            hits.tab_rects
+                .push((Rect::new(cursor_x, tabs_inner.y, w, 1), tab));
+            cursor_x = cursor_x.saturating_add(w + 3);
+        }
+    }
+
+    let tabs = Tabs::new(titles)
+        .block(tabs_block)
         .select(app.active_tab.index())
         .divider(Span::styled("│", theme.muted_style()));
 
@@ -322,17 +362,16 @@ fn render_footer(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     };
 
     let mut spans = Vec::new();
-    spans.extend(key("1-7/Tab", "View"));
-    spans.extend(key("↑↓/jk", "Card"));
+    spans.extend(key("1-8/Tab", "View"));
+    spans.extend(key("↑↓/Click", "Card"));
     if app.active_tab == ActiveTab::Tensix {
-        spans.extend(key("v", "% Overlay"));
-        spans.extend(key("g", "Tile Size"));
+        spans.extend(key("v/g", "Tile"));
     }
     spans.extend(key("t/c", "Theme"));
+    spans.extend(key("+/-", "Hz"));
     spans.extend(key("Space", "Pause"));
-    spans.extend(key("+/-", "Rate"));
-    spans.extend(key("s", "Snapshot"));
-    spans.extend(key("r", "Reset"));
+    spans.extend(key("W", "Rec"));
+    spans.extend(key("s", "JSON"));
     spans.extend(key("?", "Help"));
     spans.extend(key("q", "Quit"));
 

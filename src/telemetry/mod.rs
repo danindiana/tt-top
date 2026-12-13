@@ -7,7 +7,7 @@ use sysfs::SysfsCollector;
 use types::FleetSnapshot;
 
 pub enum TelemetrySource {
-    Sysfs(SysfsCollector),
+    Sysfs(Box<SysfsCollector>),
     Demo(DemoCollector),
 }
 
@@ -16,7 +16,7 @@ impl TelemetrySource {
         if demo_mode {
             Self::Demo(DemoCollector::new())
         } else {
-            Self::Sysfs(SysfsCollector::new())
+            Self::Sysfs(Box::default())
         }
     }
 

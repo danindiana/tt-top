@@ -137,7 +137,7 @@ fn render_process_inspector(frame: &mut Frame, area: Rect, app: &App, theme: &Th
         .collect::<Vec<_>>()
         .join(", ");
 
-    let lines = vec![
+    let mut lines = vec![
         Line::from(vec![
             Span::styled("PID: ", theme.muted_style()),
             Span::styled(
@@ -174,13 +174,27 @@ fn render_process_inspector(frame: &mut Frame, area: Rect, app: &App, theme: &Th
                 Style::default().fg(theme.ok),
             ),
         ]),
-        Line::from(""),
-        Line::from(Span::styled("Command Line:", theme.muted_style())),
-        Line::from(Span::styled(
-            proc.cmdline.clone(),
-            Style::default().fg(theme.text),
-        )),
     ];
+
+    if !proc.watcher_files.is_empty() {
+        lines.push(Line::from(vec![
+            Span::styled("tt-metal Watcher: ", theme.muted_style()),
+            Span::styled(
+                proc.watcher_files.join(", "),
+                Style::default().fg(theme.warn),
+            ),
+        ]));
+    }
+
+    lines.push(Line::from(""));
+    lines.push(Line::from(Span::styled(
+        "Command Line:",
+        theme.muted_style(),
+    )));
+    lines.push(Line::from(Span::styled(
+        proc.cmdline.clone(),
+        Style::default().fg(theme.text),
+    )));
 
     frame.render_widget(
         Paragraph::new(lines)

@@ -122,62 +122,58 @@ pub fn render_help(frame: &mut Frame, area: Rect, theme: &Theme) {
                 .add_modifier(Modifier::BOLD),
         )),
         key(
-            "1 .. 7",
-            "Jump to Overview / Telemetry / Tensix / Silicon / PCIe / Procs / Alerts",
+            "1 .. 8",
+            "Overview / Telemetry / Tensix / Silicon / PCIe / Net-Sys / Procs / Alerts",
         ),
-        key("Tab / Shift+Tab", "Cycle forward / backward through views"),
         key(
-            "↑ / ↓ or j / k",
+            "Tab / Click",
+            "Cycle views or click any tab / card row / Tensix core square",
+        ),
+        key(
+            "↑ / ↓ or Wheel",
             "Select card (or scroll active list in Procs/Alerts tabs)",
         ),
         key("← / → or h / l", "Select previous / next Tenstorrent card"),
         key(
             "PgUp / PgDn",
-            "Scroll tt-kmd kernel parameters table in Tab 6",
+            "Scroll tt-kmd kernel parameters (Tab 7) or Alerts log (Tab 8)",
         ),
         Line::from(""),
         Line::from(Span::styled(
-            "Color Schemes (8 Built-in Themes)",
+            "Color Schemes (8 Built-in Themes · Auto-Saved to config.toml)",
             Style::default()
                 .fg(theme.title)
                 .add_modifier(Modifier::BOLD),
         )),
         key(
-            "c",
+            "c (then 1-8)",
             "Open interactive Color Scheme Selector with live preview",
         ),
         key("t / T", "Cycle next / previous color scheme immediately"),
         Line::from(""),
         Line::from(Span::styled(
-            "Telemetry Controls & Utilities",
+            "Telemetry Controls, Tensix Inspector & Flight Recorder",
             Style::default()
                 .fg(theme.title)
                 .add_modifier(Modifier::BOLD),
         )),
         key(
-            "Space",
-            "Pause / resume live polling (freeze charts to inspect spikes)",
-        ),
-        key(
-            "a",
-            "Toggle Fleet Overlay vs Single Card charts in Tab 2 (Telemetry)",
-        ),
-        key(
-            "v / g",
-            "Toggle % labels / Compact vs Full filling squares in Tab 3 (Tensix)",
-        ),
-        key(
             "+ / -",
-            "Decrease / increase poll interval (100ms .. 5000ms)",
-        ),
-        key("f", "Force immediate telemetry poll"),
-        key(
-            "s",
-            "Export complete fleet JSON telemetry snapshot to current directory",
+            "Increase / decrease refresh rate (0.2 Hz / 5000ms .. 20 Hz / 50ms)",
         ),
         key(
-            "r",
-            "Reset telemetry ring buffers and Min/Avg/Max statistics",
+            "Space / f",
+            "Pause-resume live polling / Force immediate poll",
+        ),
+        key("a", "Toggle Fleet Overlay (Tab 2) / Step core left (Tab 3)"),
+        key(
+            "v / g / w,a,x,d",
+            "Tab 3: % labels / Tile size / Step locked Tensix core (Esc clear)",
+        ),
+        key("W", "Start / stop continuous CSV Flight Recorder (● REC)"),
+        key(
+            "s / r",
+            "Export JSON snapshot / Reset history & session energy (Wh)",
         ),
         key("? / q / Ctrl+C", "Toggle help / Quit tt-top cleanly"),
         Line::from(""),

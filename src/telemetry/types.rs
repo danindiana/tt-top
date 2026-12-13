@@ -429,6 +429,16 @@ impl AerCounters {
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct PcieHop {
+    pub bdf: String,
+    pub current_speed: String,
+    pub current_width: u32,
+    pub current_gen: u8,
+    pub is_endpoint: bool,
+    pub shared_devices: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct PcieInfo {
     pub bdf: String,
     pub vendor_id: String,
@@ -459,6 +469,7 @@ pub struct PcieInfo {
     pub reset_method: Option<String>,
     pub bars: Vec<PcieBar>,
     pub aer: AerCounters,
+    pub topology_hops: Vec<PcieHop>,
 }
 
 impl PcieInfo {
@@ -497,6 +508,7 @@ pub struct ProcessInfo {
     pub cpu_time_secs: f64,
     pub card_ordinals: Vec<u32>,
     pub fd_count: usize,
+    pub watcher_files: Vec<String>,
 }
 
 impl ProcessInfo {
@@ -524,6 +536,13 @@ pub struct KmdInfo {
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct HostSensor {
+    pub chip: String,
+    pub label: String,
+    pub temp_c: f64,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct HostInfo {
     pub hostname: String,
     pub kernel: String,
@@ -531,7 +550,54 @@ pub struct HostInfo {
     pub load_avg: (f64, f64, f64),
     pub mem_total_mb: u64,
     pub mem_used_mb: u64,
+    pub swap_total_mb: u64,
+    pub swap_used_mb: u64,
     pub cpu_count: usize,
+    pub cpu_util_pct: f64,
+    pub per_cpu_util: Vec<f64>,
+    pub disk_read_mbs: f64,
+    pub disk_write_mbs: f64,
+    pub chassis_sensors: Vec<HostSensor>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct NetInterfaceInfo {
+    pub name: String,
+    pub operstate: String,
+    pub speed_mbps: Option<u32>,
+    pub mac_addr: String,
+    pub pcie_bdf: Option<String>,
+    pub is_loopback: bool,
+    pub is_virtual: bool,
+    pub rx_bytes_total: u64,
+    pub tx_bytes_total: u64,
+    pub rx_bytes_per_sec: f64,
+    pub tx_bytes_per_sec: f64,
+    pub rx_packets_per_sec: f64,
+    pub tx_packets_per_sec: f64,
+    pub rx_errors: u64,
+    pub tx_errors: u64,
+    pub rx_drops: u64,
+    pub tx_drops: u64,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ListeningSocket {
+    pub proto: String,
+    pub local_addr: String,
+    pub port: u16,
+    pub inode: u64,
+    pub owner_pid: Option<u32>,
+    pub owner_comm: Option<String>,
+    pub is_tt_process: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct NetworkTelemetry {
+    pub interfaces: Vec<NetInterfaceInfo>,
+    pub listening_sockets: Vec<ListeningSocket>,
+    pub total_rx_bytes_per_sec: f64,
+    pub total_tx_bytes_per_sec: f64,
 }
 
 impl HostInfo {
@@ -576,6 +642,7 @@ pub struct FleetSnapshot {
     pub timestamp: DateTime<Local>,
     pub demo_mode: bool,
     pub host: HostInfo,
+    pub network: NetworkTelemetry,
     pub kmd: KmdInfo,
     pub cards: Vec<CardSnapshot>,
     pub processes: Vec<ProcessInfo>,
@@ -674,6 +741,8 @@ impl CardHistory {
     }
 }
 
+pub const CORE_HISTORY_CAPACITY: usize = 48;
+
 #[derive(Debug, Clone)]
 pub struct TensixCoreGrid {
     pub rows: usize,
@@ -681,6 +750,7 @@ pub struct TensixCoreGrid {
     pub harvested_rows: usize,
     pub cores: Vec<Option<f64>>,
     pub prev_cores: Vec<Option<f64>>,
+    pub recent_frames: VecDeque<Vec<Option<f64>>>,
     pub aggregate_history: VecDeque<f64>,
     pub tick: u64,
 }
@@ -704,6 +774,7 @@ impl TensixCoreGrid {
             harvested_rows: specs.harvested_rows,
             cores,
             prev_cores,
+            recent_frames: VecDeque::with_capacity(CORE_HISTORY_CAPACITY),
             aggregate_history: VecDeque::with_capacity(HISTORY_CAPACITY),
             tick: 0,
         };
@@ -775,12 +846,32 @@ impl TensixCoreGrid {
             }
         }
 
+        if self.recent_frames.len() >= CORE_HISTORY_CAPACITY {
+            self.recent_frames.pop_front();
+        }
+        self.recent_frames.push_back(self.cores.clone());
+
         let avg_pct = if active_n > 0 {
             (active_sum / active_n as f64) * 100.0
         } else {
             0.0
         };
         push_bounded(&mut self.aggregate_history, avg_pct, HISTORY_CAPACITY);
+    }
+
+    pub fn core_history_pct(&self, r: usize, c: usize) -> Vec<u64> {
+        let idx = r * self.cols + c;
+        self.recent_frames
+            .iter()
+            .map(|frame| {
+                frame
+                    .get(idx)
+                    .copied()
+                    .flatten()
+                    .map(|u| (u * 100.0).round() as u64)
+                    .unwrap_or(0)
+            })
+            .collect()
     }
 
     pub fn get(&self, r: usize, c: usize) -> Option<f64> {

@@ -38,6 +38,11 @@ impl ThemeId {
         }
     }
 
+    pub fn from_slug(s: &str) -> Option<Self> {
+        let norm = s.trim().to_ascii_lowercase();
+        Self::ALL.into_iter().find(|t| t.slug() == norm)
+    }
+
     pub fn display_name(self) -> &'static str {
         match self {
             Self::Tenstorrent => "Tenstorrent Teal",

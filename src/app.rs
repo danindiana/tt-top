@@ -1,18 +1,25 @@
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs;
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use chrono::Local;
-use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+use ratatui::layout::Rect;
 
+use crate::config::UserConfig;
+use crate::prometheus::PrometheusExporter;
+use crate::recorder::FlightRecorder;
 use crate::telemetry::TelemetrySource;
 use crate::telemetry::types::{
-    CardHistory, CardSnapshot, EventEntry, EventSeverity, FleetSnapshot, TensixCoreGrid,
+    CardHistory, CardSnapshot, EventEntry, EventSeverity, FleetSnapshot, HISTORY_CAPACITY,
+    TensixCoreGrid,
 };
 use crate::theme::{Theme, ThemeId};
 
-pub const POLL_INTERVALS_MS: [u64; 6] = [100, 250, 500, 1000, 2000, 5000];
+pub const POLL_INTERVALS_MS: [u64; 8] = [50, 100, 200, 250, 500, 1000, 2000, 5000];
 const MAX_EVENTS: usize = 300;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,17 +29,19 @@ pub enum ActiveTab {
     Tensix,
     Silicon,
     Pcie,
+    NetSys,
     Processes,
     Events,
 }
 
 impl ActiveTab {
-    pub const ALL: [ActiveTab; 7] = [
+    pub const ALL: [ActiveTab; 8] = [
         ActiveTab::Overview,
         ActiveTab::Telemetry,
         ActiveTab::Tensix,
         ActiveTab::Silicon,
         ActiveTab::Pcie,
+        ActiveTab::NetSys,
         ActiveTab::Processes,
         ActiveTab::Events,
     ];
@@ -48,8 +57,9 @@ impl ActiveTab {
             Self::Tensix => "3 Tensix",
             Self::Silicon => "4 Silicon",
             Self::Pcie => "5 PCIe",
-            Self::Processes => "6 Procs/KMD",
-            Self::Events => "7 Alerts",
+            Self::NetSys => "6 Net/Sys",
+            Self::Processes => "7 Procs/KMD",
+            Self::Events => "8 Alerts",
         }
     }
 
@@ -69,17 +79,30 @@ pub enum Modal {
     Help,
 }
 
+#[derive(Debug, Default, Clone)]
+pub struct UiHitRegions {
+    pub tab_bar: Option<Rect>,
+    pub tab_rects: Vec<(Rect, ActiveTab)>,
+    pub overview_card_rows: Vec<(Rect, usize)>,
+    pub tensix_core_cells: Vec<(Rect, usize, usize)>,
+}
+
 pub struct App {
     pub source: TelemetrySource,
     pub snapshot: FleetSnapshot,
     pub histories: HashMap<u32, CardHistory>,
     pub tensix_grids: HashMap<u32, TensixCoreGrid>,
+    pub energy_wh: HashMap<u32, f64>,
+    pub net_rx_mbps_history: VecDeque<f64>,
+    pub net_tx_mbps_history: VecDeque<f64>,
+    pub host_cpu_history: VecDeque<f64>,
     pub events: VecDeque<EventEntry>,
     pub active_tab: ActiveTab,
     pub modal: Modal,
     pub theme_id: ThemeId,
     pub selected_card: usize,
     pub selected_proc: usize,
+    pub selected_core: Option<(usize, usize)>,
     pub kmd_scroll: usize,
     pub event_scroll: usize,
     pub compare_fleet: bool,
@@ -87,11 +110,19 @@ pub struct App {
     pub tensix_compact: bool,
     pub paused: bool,
     pub poll_interval_ms: u64,
+    pub kwh_rate_usd: f64,
+    pub warn_temp_margin_c: f64,
+    pub warn_power_pct: f64,
+    pub persist_config: bool,
+    pub recorder: Option<FlightRecorder>,
+    pub prometheus: Option<PrometheusExporter>,
+    pub hit_regions: RefCell<UiHitRegions>,
     pub tick_count: u64,
     pub should_quit: bool,
     pub toast: Option<(String, Instant)>,
 
-    // Alert deduplication state
+    // Integration & alert deduplication state
+    last_energy_ts: Instant,
     known_pids: HashSet<u32>,
     warned_degraded_cards: HashSet<u32>,
     warned_hot_cards: HashSet<u32>,
@@ -100,33 +131,64 @@ pub struct App {
 
 impl App {
     pub fn new(
-        mut source: TelemetrySource,
+        source: TelemetrySource,
         theme_id: ThemeId,
         poll_interval_ms: u64,
         initial_card: usize,
     ) -> Self {
+        let cfg = UserConfig {
+            theme: theme_id.slug().to_string(),
+            poll_interval_ms,
+            ..Default::default()
+        };
+        Self::from_config(source, cfg, initial_card, false)
+    }
+
+    pub fn from_config(
+        mut source: TelemetrySource,
+        cfg: UserConfig,
+        initial_card: usize,
+        persist_config: bool,
+    ) -> Self {
         let snapshot = source.collect();
+        let now = Instant::now();
+        let theme_id = cfg.theme_id();
+        let poll_interval_ms = cfg.poll_interval_ms.clamp(50, 10_000);
+
         let mut app = Self {
             source,
             snapshot,
             histories: HashMap::new(),
             tensix_grids: HashMap::new(),
+            energy_wh: HashMap::new(),
+            net_rx_mbps_history: VecDeque::with_capacity(HISTORY_CAPACITY),
+            net_tx_mbps_history: VecDeque::with_capacity(HISTORY_CAPACITY),
+            host_cpu_history: VecDeque::with_capacity(HISTORY_CAPACITY),
             events: VecDeque::with_capacity(MAX_EVENTS),
             active_tab: ActiveTab::Overview,
             modal: Modal::None,
             theme_id,
             selected_card: initial_card,
             selected_proc: 0,
+            selected_core: None,
             kmd_scroll: 0,
             event_scroll: 0,
             compare_fleet: false,
-            tensix_show_pct: false,
-            tensix_compact: false,
+            tensix_show_pct: cfg.tensix_show_pct,
+            tensix_compact: cfg.tensix_compact,
             paused: false,
             poll_interval_ms,
+            kwh_rate_usd: cfg.kwh_rate_usd.max(0.0),
+            warn_temp_margin_c: cfg.warn_temp_margin_c.clamp(1.0, 30.0),
+            warn_power_pct: cfg.warn_power_pct.clamp(50.0, 100.0),
+            persist_config,
+            recorder: None,
+            prometheus: None,
+            hit_regions: RefCell::new(UiHitRegions::default()),
             tick_count: 0,
             should_quit: false,
             toast: None,
+            last_energy_ts: now,
             known_pids: HashSet::new(),
             warned_degraded_cards: HashSet::new(),
             warned_hot_cards: HashSet::new(),
@@ -142,20 +204,99 @@ impl App {
             None,
             EventSeverity::Info,
             format!(
-                "tt-top started in {} mode — discovered {} Tenstorrent card(s), tt-kmd {}",
+                "tt-top v{} started in {} mode — {} card(s), tt-kmd {}, refresh {}",
+                env!("CARGO_PKG_VERSION"),
                 mode_label,
                 app.snapshot.cards.len(),
                 if app.snapshot.kmd.loaded {
                     app.snapshot.kmd.version.as_str()
                 } else {
                     "not loaded"
-                }
+                },
+                app.refresh_rate_label()
             ),
         );
 
         app.clamp_selections();
         app.ingest_snapshot();
         app
+    }
+
+    pub fn attach_recorder(&mut self, path: Option<PathBuf>) -> Result<PathBuf> {
+        let rec = FlightRecorder::start(path)?;
+        let out_path = rec.path.clone();
+        self.recorder = Some(rec);
+        self.set_toast(format!("● REC started -> {}", out_path.display()));
+        self.push_event(
+            None,
+            EventSeverity::Info,
+            format!("Flight recorder started: {}", out_path.display()),
+        );
+        Ok(out_path)
+    }
+
+    pub fn toggle_recording(&mut self) {
+        if let Some(rec) = self.recorder.take() {
+            let msg = format!(
+                "Stopped flight recorder ({} rows saved to {})",
+                rec.rows_written,
+                rec.path.display()
+            );
+            self.set_toast(msg.clone());
+            self.push_event(None, EventSeverity::Info, msg);
+        } else if let Err(err) = self.attach_recorder(None) {
+            self.set_toast(format!("Recorder error: {err}"));
+        }
+    }
+
+    pub fn attach_prometheus(&mut self, bind_addr: &str) -> Result<String> {
+        let exporter = PrometheusExporter::start(bind_addr)?;
+        let addr = exporter.bind_addr.clone();
+        exporter.update(&self.snapshot, &self.tensix_grids, &self.energy_wh);
+        self.prometheus = Some(exporter);
+        self.push_event(
+            None,
+            EventSeverity::Info,
+            format!("Prometheus /metrics endpoint listening on http://{addr}/metrics"),
+        );
+        Ok(addr)
+    }
+
+    pub fn refresh_hz(&self) -> f64 {
+        1000.0 / self.poll_interval_ms.max(1) as f64
+    }
+
+    pub fn refresh_rate_label(&self) -> String {
+        let hz = self.refresh_hz();
+        if hz >= 10.0 {
+            format!("{hz:.0}Hz·{}ms", self.poll_interval_ms)
+        } else {
+            format!("{hz:.1}Hz·{}ms", self.poll_interval_ms)
+        }
+    }
+
+    pub fn total_energy_wh(&self) -> f64 {
+        self.energy_wh.values().sum()
+    }
+
+    pub fn session_cost_usd(&self) -> f64 {
+        (self.total_energy_wh() / 1000.0) * self.kwh_rate_usd
+    }
+
+    pub fn save_config_if_enabled(&self) {
+        if !self.persist_config {
+            return;
+        }
+        let cfg = UserConfig {
+            theme: self.theme_id.slug().to_string(),
+            poll_interval_ms: self.poll_interval_ms,
+            tensix_show_pct: self.tensix_show_pct,
+            tensix_compact: self.tensix_compact,
+            kwh_rate_usd: self.kwh_rate_usd,
+            warn_temp_margin_c: self.warn_temp_margin_c,
+            warn_power_pct: self.warn_power_pct,
+        };
+        let _ = cfg.save();
     }
 
     pub fn theme(&self) -> Theme {
@@ -178,6 +319,7 @@ impl App {
 
     pub fn refresh(&mut self) {
         if self.paused {
+            self.last_energy_ts = Instant::now();
             return;
         }
         self.snapshot = self.source.collect();
@@ -197,8 +339,18 @@ impl App {
     fn clamp_selections(&mut self) {
         if self.snapshot.cards.is_empty() {
             self.selected_card = 0;
+            self.selected_core = None;
         } else if self.selected_card >= self.snapshot.cards.len() {
             self.selected_card = self.snapshot.cards.len() - 1;
+        }
+
+        if let Some((r, c)) = self.selected_core
+            && let Some(card) = self.snapshot.cards.get(self.selected_card)
+        {
+            let specs = card.arch_specs();
+            if r >= specs.tensix_rows || c >= specs.tensix_cols {
+                self.selected_core = None;
+            }
         }
 
         if self.snapshot.processes.is_empty() {
@@ -209,6 +361,21 @@ impl App {
     }
 
     fn ingest_snapshot(&mut self) {
+        let now = Instant::now();
+        let dt_hours = now
+            .duration_since(self.last_energy_ts)
+            .as_secs_f64()
+            .min(10.0)
+            / 3600.0;
+        self.last_energy_ts = now;
+
+        // Record network & host CPU history
+        let rx_mbps = self.snapshot.network.total_rx_bytes_per_sec * 8.0 / 1_000_000.0;
+        let tx_mbps = self.snapshot.network.total_tx_bytes_per_sec * 8.0 / 1_000_000.0;
+        push_ring(&mut self.net_rx_mbps_history, rx_mbps);
+        push_ring(&mut self.net_tx_mbps_history, tx_mbps);
+        push_ring(&mut self.host_cpu_history, self.snapshot.host.cpu_util_pct);
+
         let cards = self.snapshot.cards.clone();
         for card in &cards {
             self.histories.entry(card.ordinal).or_default().record(card);
@@ -217,6 +384,13 @@ impl App {
                 .entry(card.ordinal)
                 .and_modify(|g| g.update(card))
                 .or_insert_with(|| TensixCoreGrid::from_card(card));
+
+            if let Some(p) = card.sensors.power_w
+                && p.is_finite()
+                && p > 0.0
+            {
+                *self.energy_wh.entry(card.ordinal).or_insert(0.0) += p * dt_hours;
+            }
 
             // Detect PCIe link degradation once per card
             if card.pcie.link_degraded && self.warned_degraded_cards.insert(card.ordinal) {
@@ -235,11 +409,11 @@ impl App {
                 );
             }
 
-            // Thermal alerts
+            // Thermal alerts (respects configurable warn_temp_margin_c)
             if let (Some(temp), Some(max_t)) =
                 (card.sensors.asic_temp_c, card.sensors.asic_temp_max_c)
             {
-                if temp >= max_t - 5.0 {
+                if temp >= max_t - self.warn_temp_margin_c {
                     if self.warned_hot_cards.insert(card.ordinal) {
                         self.push_event(
                             Some(card.ordinal),
@@ -250,7 +424,7 @@ impl App {
                             ),
                         );
                     }
-                } else if temp < max_t - 10.0 {
+                } else if temp < max_t - (self.warn_temp_margin_c + 5.0) {
                     self.warned_hot_cards.remove(&card.ordinal);
                 }
             }
@@ -329,6 +503,16 @@ impl App {
             );
         }
         self.known_pids = current_pids;
+
+        // Stream to flight recorder & Prometheus if enabled
+        if let Some(ref mut rec) = self.recorder
+            && let Err(err) = rec.record(&self.snapshot, &self.tensix_grids, &self.energy_wh)
+        {
+            self.toast = Some((format!("Recorder write failed: {err}"), Instant::now()));
+        }
+        if let Some(ref prom) = self.prometheus {
+            prom.update(&self.snapshot, &self.tensix_grids, &self.energy_wh);
+        }
     }
 
     pub fn push_event(
@@ -364,6 +548,7 @@ impl App {
     pub fn next_card(&mut self) {
         if !self.snapshot.cards.is_empty() {
             self.selected_card = (self.selected_card + 1) % self.snapshot.cards.len();
+            self.clamp_selections();
         }
     }
 
@@ -371,11 +556,13 @@ impl App {
         if !self.snapshot.cards.is_empty() {
             self.selected_card =
                 (self.selected_card + self.snapshot.cards.len() - 1) % self.snapshot.cards.len();
+            self.clamp_selections();
         }
     }
 
     pub fn cycle_theme_next(&mut self) {
         self.theme_id = self.theme_id.next();
+        self.save_config_if_enabled();
         let name = self.theme_id.display_name();
         self.set_toast(format!("Theme: {name}"));
         self.push_event(
@@ -387,6 +574,7 @@ impl App {
 
     pub fn cycle_theme_prev(&mut self) {
         self.theme_id = self.theme_id.prev();
+        self.save_config_if_enabled();
         let name = self.theme_id.display_name();
         self.set_toast(format!("Theme: {name}"));
         self.push_event(
@@ -412,6 +600,7 @@ impl App {
 
     pub fn toggle_pause(&mut self) {
         self.paused = !self.paused;
+        self.last_energy_ts = Instant::now();
         self.set_toast(if self.paused {
             "Telemetry PAUSED (Space to resume)"
         } else {
@@ -419,24 +608,28 @@ impl App {
         });
     }
 
-    pub fn faster_poll(&mut self) {
+    /// Increases refresh rate (shorter poll interval). Bound to `+` / `=`.
+    pub fn increase_refresh_rate(&mut self) {
         let idx = POLL_INTERVALS_MS
             .iter()
             .position(|&ms| ms >= self.poll_interval_ms)
             .unwrap_or(POLL_INTERVALS_MS.len() - 1);
         let new_idx = idx.saturating_sub(1);
         self.poll_interval_ms = POLL_INTERVALS_MS[new_idx];
-        self.set_toast(format!("Poll interval: {}ms", self.poll_interval_ms));
+        self.save_config_if_enabled();
+        self.set_toast(format!("Refresh rate: {}", self.refresh_rate_label()));
     }
 
-    pub fn slower_poll(&mut self) {
+    /// Decreases refresh rate (longer poll interval). Bound to `-` / `_`.
+    pub fn decrease_refresh_rate(&mut self) {
         let idx = POLL_INTERVALS_MS
             .iter()
             .position(|&ms| ms >= self.poll_interval_ms)
             .unwrap_or(0);
         let new_idx = (idx + 1).min(POLL_INTERVALS_MS.len() - 1);
         self.poll_interval_ms = POLL_INTERVALS_MS[new_idx];
-        self.set_toast(format!("Poll interval: {}ms", self.poll_interval_ms));
+        self.save_config_if_enabled();
+        self.set_toast(format!("Refresh rate: {}", self.refresh_rate_label()));
     }
 
     pub fn reset_history(&mut self) {
@@ -444,12 +637,17 @@ impl App {
             hist.reset();
         }
         self.tensix_grids.clear();
+        self.energy_wh.clear();
+        self.net_rx_mbps_history.clear();
+        self.net_tx_mbps_history.clear();
+        self.host_cpu_history.clear();
+        self.last_energy_ts = Instant::now();
         self.ingest_snapshot();
-        self.set_toast("Cleared telemetry history & min/max stats");
+        self.set_toast("Cleared telemetry history, energy & min/max stats");
         self.push_event(
             None,
             EventSeverity::Info,
-            "Telemetry ring buffers and min/max statistics reset by user".into(),
+            "Telemetry ring buffers, session energy, and statistics reset by user".into(),
         );
     }
 
@@ -467,6 +665,94 @@ impl App {
             format!("Exported JSON telemetry snapshot to {filename}"),
         );
         Ok(filename)
+    }
+
+    pub fn move_selected_core(&mut self, dr: isize, dc: isize) {
+        let Some(grid) = self.selected_tensix_grid() else {
+            return;
+        };
+        let rows = grid.rows;
+        let cols = grid.cols;
+        if rows == 0 || cols == 0 {
+            return;
+        }
+        let (cur_r, cur_c) = self.selected_core.unwrap_or((0, 0));
+        let nr = ((cur_r as isize + dr).rem_euclid(rows as isize)) as usize;
+        let nc = ((cur_c as isize + dc).rem_euclid(cols as isize)) as usize;
+        self.selected_core = Some((nr, nc));
+    }
+
+    pub fn handle_mouse(&mut self, mouse: MouseEvent) {
+        if self.modal != Modal::None {
+            if matches!(mouse.kind, MouseEventKind::Down(MouseButton::Left)) {
+                self.modal = Modal::None;
+            }
+            return;
+        }
+
+        let x = mouse.column;
+        let y = mouse.row;
+        let hit = self.hit_regions.borrow().clone();
+
+        match mouse.kind {
+            MouseEventKind::Down(MouseButton::Left) => {
+                // Click on tabs
+                for (rect, tab) in &hit.tab_rects {
+                    if rect_contains(*rect, x, y) {
+                        self.active_tab = *tab;
+                        return;
+                    }
+                }
+                // Click on Overview card rows
+                if self.active_tab == ActiveTab::Overview {
+                    for (rect, card_idx) in &hit.overview_card_rows {
+                        if rect_contains(*rect, x, y) {
+                            self.selected_card = *card_idx;
+                            self.clamp_selections();
+                            return;
+                        }
+                    }
+                }
+                // Click on Tensix core squares
+                if self.active_tab == ActiveTab::Tensix {
+                    for (rect, r, c) in &hit.tensix_core_cells {
+                        if rect_contains(*rect, x, y) {
+                            self.selected_core = Some((*r, *c));
+                            self.set_toast(format!("Inspecting Tensix Core (X{c:02}, Y{r:02})"));
+                            return;
+                        }
+                    }
+                }
+            }
+            MouseEventKind::ScrollUp => match self.active_tab {
+                ActiveTab::Processes => {
+                    if !self.snapshot.processes.is_empty() {
+                        self.selected_proc = (self.selected_proc + self.snapshot.processes.len()
+                            - 1)
+                            % self.snapshot.processes.len();
+                    }
+                }
+                ActiveTab::Events => {
+                    self.event_scroll = self.event_scroll.saturating_sub(2);
+                }
+                _ => self.prev_card(),
+            },
+            MouseEventKind::ScrollDown => match self.active_tab {
+                ActiveTab::Processes => {
+                    if !self.snapshot.processes.is_empty() {
+                        self.selected_proc =
+                            (self.selected_proc + 1) % self.snapshot.processes.len();
+                    }
+                }
+                ActiveTab::Events => {
+                    if self.event_scroll + 1 < self.events.len() {
+                        self.event_scroll = (self.event_scroll + 2).min(self.events.len() - 1);
+                    }
+                }
+                _ => self.next_card(),
+            },
+            _ => {}
+        }
     }
 
     pub fn handle_key(&mut self, key: KeyEvent) {
@@ -504,6 +790,7 @@ impl App {
                         if let Some(&chosen) = ThemeId::ALL.get(idx) {
                             self.theme_id = chosen;
                             self.modal = Modal::None;
+                            self.save_config_if_enabled();
                             let name = chosen.display_name();
                             self.set_toast(format!("Applied color scheme: {name}"));
                             self.push_event(
@@ -520,6 +807,7 @@ impl App {
                             .unwrap_or(ThemeId::Tenstorrent);
                         self.theme_id = chosen;
                         self.modal = Modal::None;
+                        self.save_config_if_enabled();
                         let name = chosen.display_name();
                         self.set_toast(format!("Applied color scheme: {name}"));
                         self.push_event(
@@ -553,16 +841,37 @@ impl App {
             KeyCode::Char(' ') => self.toggle_pause(),
             KeyCode::Char('f') => self.force_refresh(),
             KeyCode::Char('r') => self.reset_history(),
+            KeyCode::Char('W') => self.toggle_recording(),
+            KeyCode::Esc => {
+                if self.active_tab == ActiveTab::Tensix && self.selected_core.is_some() {
+                    self.selected_core = None;
+                    self.set_toast("Cleared Tensix core lock");
+                }
+            }
             KeyCode::Char('a') => {
-                self.compare_fleet = !self.compare_fleet;
-                self.set_toast(if self.compare_fleet {
-                    "Telemetry charts: Fleet Overlay mode"
+                if self.active_tab == ActiveTab::Tensix {
+                    self.move_selected_core(0, -1);
                 } else {
-                    "Telemetry charts: Single Card mode"
-                });
+                    self.compare_fleet = !self.compare_fleet;
+                    self.set_toast(if self.compare_fleet {
+                        "Telemetry charts: Fleet Overlay mode"
+                    } else {
+                        "Telemetry charts: Single Card mode"
+                    });
+                }
+            }
+            KeyCode::Char('w') if self.active_tab == ActiveTab::Tensix => {
+                self.move_selected_core(-1, 0);
+            }
+            KeyCode::Char('d') if self.active_tab == ActiveTab::Tensix => {
+                self.move_selected_core(0, 1);
+            }
+            KeyCode::Char('x') if self.active_tab == ActiveTab::Tensix => {
+                self.move_selected_core(1, 0);
             }
             KeyCode::Char('v') => {
                 self.tensix_show_pct = !self.tensix_show_pct;
+                self.save_config_if_enabled();
                 self.set_toast(if self.tensix_show_pct {
                     "Tensix squares: % numeric overlay ON"
                 } else {
@@ -571,6 +880,7 @@ impl App {
             }
             KeyCode::Char('g') => {
                 self.tensix_compact = !self.tensix_compact;
+                self.save_config_if_enabled();
                 self.set_toast(if self.tensix_compact {
                     "Tensix grid: Compact 2×1 squares"
                 } else {
@@ -581,15 +891,16 @@ impl App {
                 Ok(_) => {}
                 Err(err) => self.set_toast(format!("Snapshot export failed: {err}")),
             },
-            KeyCode::Char('+') | KeyCode::Char('=') => self.faster_poll(),
-            KeyCode::Char('-') | KeyCode::Char('_') => self.slower_poll(),
+            KeyCode::Char('+') | KeyCode::Char('=') => self.increase_refresh_rate(),
+            KeyCode::Char('-') | KeyCode::Char('_') => self.decrease_refresh_rate(),
             KeyCode::Char('1') => self.active_tab = ActiveTab::Overview,
             KeyCode::Char('2') => self.active_tab = ActiveTab::Telemetry,
             KeyCode::Char('3') => self.active_tab = ActiveTab::Tensix,
             KeyCode::Char('4') => self.active_tab = ActiveTab::Silicon,
             KeyCode::Char('5') => self.active_tab = ActiveTab::Pcie,
-            KeyCode::Char('6') => self.active_tab = ActiveTab::Processes,
-            KeyCode::Char('7') => self.active_tab = ActiveTab::Events,
+            KeyCode::Char('6') => self.active_tab = ActiveTab::NetSys,
+            KeyCode::Char('7') => self.active_tab = ActiveTab::Processes,
+            KeyCode::Char('8') => self.active_tab = ActiveTab::Events,
             KeyCode::Tab => self.active_tab = self.active_tab.next(),
             KeyCode::BackTab => self.active_tab = self.active_tab.prev(),
             KeyCode::Left | KeyCode::Char('h') => self.prev_card(),
@@ -640,4 +951,18 @@ impl App {
             _ => {}
         }
     }
+}
+
+fn push_ring(buf: &mut VecDeque<f64>, val: f64) {
+    if !val.is_finite() {
+        return;
+    }
+    if buf.len() >= HISTORY_CAPACITY {
+        buf.pop_front();
+    }
+    buf.push_back(val);
+}
+
+fn rect_contains(r: Rect, x: u16, y: u16) -> bool {
+    x >= r.x && x < r.x.saturating_add(r.width) && y >= r.y && y < r.y.saturating_add(r.height)
 }

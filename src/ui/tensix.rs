@@ -35,13 +35,17 @@ pub fn render(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let side = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
-            Constraint::Length(10), // Summary & rising/draining stats
+            Constraint::Length(11), // Aggregate or Locked Core Inspector
             Constraint::Length(8),  // 4-bucket distribution histogram
             Constraint::Min(8),     // Aggregate sparkline + row averages
         ])
         .split(cols[1]);
 
-    render_summary_panel(frame, side[0], card, grid, theme);
+    if let Some((sr, sc)) = app.selected_core {
+        render_locked_core_inspector(frame, side[0], card, grid, sr, sc, theme);
+    } else {
+        render_summary_panel(frame, side[0], card, grid, theme);
+    }
     render_histogram_panel(frame, side[1], grid, theme);
     render_history_and_rows(frame, side[2], grid, theme);
 }
@@ -100,6 +104,7 @@ fn render_core_matrix(
         return;
     }
 
+    let mut core_hits: Vec<(Rect, usize, usize)> = Vec::with_capacity(grid.rows * grid.cols);
     let mut lines: Vec<Line> = Vec::new();
 
     if use_compact {
@@ -111,6 +116,7 @@ fn render_core_matrix(
         lines.push(Line::from(hdr));
 
         for r in 0..grid.rows {
+            let screen_y = inner.y + 1 + r as u16;
             let mut spans = vec![Span::styled(
                 format!(" Y{r:02}  "),
                 Style::default()
@@ -118,20 +124,30 @@ fn render_core_matrix(
                     .add_modifier(Modifier::BOLD),
             )];
             for c in 0..grid.cols {
+                let screen_x = inner.x + 6 + (c * 4) as u16;
+                core_hits.push((Rect::new(screen_x, screen_y, 3, 1), r, c));
+                let is_sel = app.selected_core == Some((r, c));
+                let bg = if is_sel {
+                    theme.selection_bg
+                } else {
+                    theme.gauge_bg
+                };
+
                 match grid.get(r, c) {
                     None => {
                         spans.push(Span::styled(
                             "░░",
-                            Style::default().fg(theme.die_harvested).bg(theme.gauge_bg),
+                            Style::default().fg(theme.die_harvested).bg(bg),
                         ));
                     }
                     Some(u) => {
-                        let color = core_util_color(u, theme);
+                        let color = if is_sel {
+                            theme.selection_fg
+                        } else {
+                            core_util_color(u, theme)
+                        };
                         let glyph = compact_fill_glyph(u);
-                        spans.push(Span::styled(
-                            glyph,
-                            Style::default().fg(color).bg(theme.gauge_bg),
-                        ));
+                        spans.push(Span::styled(glyph, Style::default().fg(color).bg(bg)));
                     }
                 }
                 spans.push(Span::raw("  "));
@@ -157,6 +173,7 @@ fn render_core_matrix(
             3
         };
         let add_row_gap = (inner.height as usize) >= rows_needed_spaced;
+        let row_stride: u16 = if add_row_gap { 3 } else { 2 };
 
         // Column coordinate header
         let mut hdr = vec![Span::styled("      ", theme.muted_style())];
@@ -171,6 +188,7 @@ fn render_core_matrix(
         lines.push(Line::from(hdr));
 
         for r in 0..grid.rows {
+            let screen_y = inner.y + 1 + (r as u16) * row_stride;
             let mut top_spans = vec![Span::styled(
                 format!(" Y{r:02}  "),
                 Style::default()
@@ -180,25 +198,57 @@ fn render_core_matrix(
             let mut bot_spans = vec![Span::styled("      ", theme.muted_style())];
 
             for c in 0..grid.cols {
+                let screen_x = inner.x + 6 + (c * (tile_w + 1)) as u16;
+                core_hits.push((Rect::new(screen_x, screen_y, tile_w as u16, 2), r, c));
+                let is_sel = app.selected_core == Some((r, c));
+                let cell_bg = if is_sel {
+                    theme.selection_bg
+                } else {
+                    theme.gauge_bg
+                };
+
                 match grid.get(r, c) {
                     None => {
                         let fill = "░".repeat(tile_w);
-                        let st = Style::default().fg(theme.die_harvested).bg(theme.gauge_bg);
+                        let st = Style::default()
+                            .fg(if is_sel {
+                                theme.selection_fg
+                            } else {
+                                theme.die_harvested
+                            })
+                            .bg(cell_bg);
                         top_spans.push(Span::styled(fill.clone(), st));
                         bot_spans.push(Span::styled(fill, st));
                     }
                     Some(u) => {
                         let color = core_util_color(u, theme);
-                        let (top_str, bot_str, bot_style) =
+                        let (top_str, bot_str, mut bot_style) =
                             square_fill_rows(u, tile_w, app.tensix_show_pct, color, theme);
-                        top_spans.push(Span::styled(
-                            top_str,
-                            Style::default().fg(color).bg(theme.gauge_bg),
-                        ));
+                        let top_style = if is_sel {
+                            Style::default()
+                                .fg(theme.selection_fg)
+                                .bg(theme.selection_bg)
+                                .add_modifier(Modifier::BOLD)
+                        } else {
+                            Style::default().fg(color).bg(cell_bg)
+                        };
+                        if is_sel {
+                            bot_style = Style::default()
+                                .fg(theme.selection_fg)
+                                .bg(theme.selection_bg)
+                                .add_modifier(Modifier::BOLD);
+                        }
+                        top_spans.push(Span::styled(top_str, top_style));
                         bot_spans.push(Span::styled(bot_str, bot_style));
                     }
                 }
-                top_spans.push(Span::raw(" "));
+                let sep = if is_sel { "◀" } else { " " };
+                let sep_style = if is_sel {
+                    Style::default().fg(theme.accent)
+                } else {
+                    Style::default()
+                };
+                top_spans.push(Span::styled(sep, sep_style));
                 bot_spans.push(Span::raw(" "));
             }
 
@@ -225,6 +275,8 @@ fn render_core_matrix(
         }
     }
 
+    app.hit_regions.borrow_mut().tensix_core_cells = core_hits;
+
     // Legend footer inside matrix panel
     lines.push(Line::from(""));
     lines.push(Line::from(vec![
@@ -250,6 +302,106 @@ fn render_core_matrix(
     ]));
 
     frame.render_widget(Paragraph::new(lines), inner);
+}
+
+fn render_locked_core_inspector(
+    frame: &mut Frame,
+    area: Rect,
+    card: &CardSnapshot,
+    grid: &TensixCoreGrid,
+    r: usize,
+    c: usize,
+    theme: &Theme,
+) {
+    let block = panel_block(
+        format!("Core Inspector (X{c:02}, Y{r:02}) [Esc: clear]"),
+        theme,
+        true,
+    );
+    let inner = block.inner(area);
+    frame.render_widget(block, area);
+
+    let chunks = Layout::default()
+        .direction(Direction::Vertical)
+        .margin(1)
+        .constraints([
+            Constraint::Length(1),
+            Constraint::Length(1),
+            Constraint::Length(1),
+            Constraint::Min(2),
+        ])
+        .split(inner);
+
+    let specs = card.arch_specs();
+    match grid.get(r, c) {
+        None => {
+            frame.render_widget(
+                Paragraph::new(Span::styled(
+                    "HARVESTED CORE (row disabled in silicon fuse)",
+                    Style::default().fg(theme.warn).add_modifier(Modifier::BOLD),
+                )),
+                chunks[0],
+            );
+            frame.render_widget(
+                Paragraph::new(Span::styled(
+                    "Click another square or press w/a/x/d to step",
+                    theme.muted_style(),
+                )),
+                chunks[1],
+            );
+        }
+        Some(u) => {
+            let ratio = safe_unit_ratio(u);
+            let color = core_util_color(ratio, theme);
+            let gauge = Gauge::default()
+                .gauge_style(Style::default().fg(color).bg(theme.gauge_bg))
+                .ratio(ratio)
+                .label(Span::styled(
+                    format!("Core (X{c:02},Y{r:02}): {:.1}%", ratio * 100.0),
+                    Style::default().fg(theme.text).add_modifier(Modifier::BOLD),
+                ));
+            frame.render_widget(gauge, chunks[0]);
+
+            let delta = grid.delta(r, c) * 100.0;
+            let (trend_txt, trend_color) = if delta > 1.0 {
+                (format!("▲ +{delta:.1}%"), theme.ok)
+            } else if delta < -1.0 {
+                (format!("▼ {delta:.1}%"), theme.accent_alt)
+            } else {
+                ("● steady".to_string(), theme.text_muted)
+            };
+            frame.render_widget(
+                Paragraph::new(Line::from(vec![
+                    Span::styled("Trend: ", theme.muted_style()),
+                    Span::styled(
+                        trend_txt,
+                        Style::default()
+                            .fg(trend_color)
+                            .add_modifier(Modifier::BOLD),
+                    ),
+                    Span::styled(
+                        format!(" │ L1 SRAM: {} KiB", specs.sram_per_core_kb),
+                        Style::default().fg(theme.text),
+                    ),
+                ])),
+                chunks[1],
+            );
+            frame.render_widget(
+                Paragraph::new(Span::styled(
+                    "Click any square or w/a/x/d to step · Esc clear",
+                    theme.muted_style(),
+                )),
+                chunks[2],
+            );
+
+            let core_hist = grid.core_history_pct(r, c);
+            let spark = Sparkline::default()
+                .data(&core_hist)
+                .max(100)
+                .style(Style::default().fg(color));
+            frame.render_widget(spark, chunks[3]);
+        }
+    }
 }
 
 fn render_summary_panel(

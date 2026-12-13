@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use clap::Parser;
 
 use crate::telemetry::types::FleetSnapshot;
@@ -8,16 +10,16 @@ use crate::theme::ThemeId;
     name = "tt-top",
     version,
     about = "Cool, utilitarian, exhaustive Ratatui CLI/TUI monitor for Tenstorrent AI accelerators",
-    long_about = "tt-top is a zero-side-effect Linux telemetry CLI/TUI for Tenstorrent Grayskull, Wormhole, and Blackhole cards.\n\nReads live clocks, hwmon sensors (ASIC temp, board power, current, VCore), PCIe link/BAR/AER/IRQ diagnostics, active client processes, and tt-kmd kernel parameters."
+    long_about = "tt-top is a zero-side-effect Linux telemetry CLI/TUI for Tenstorrent Grayskull, Wormhole, and Blackhole cards.\n\nReads live clocks, hwmon sensors (ASIC temp, board power, current, VCore), PCIe link/topology/BAR/AER/IRQ diagnostics, host networking & CPU/chassis thermals, active client processes, and tt-kmd kernel parameters."
 )]
 pub struct Cli {
-    /// Initial color scheme for the TUI
-    #[arg(short, long, value_enum, default_value_t = ThemeId::Tenstorrent)]
-    pub theme: ThemeId,
+    /// Initial color scheme for the TUI (overrides ~/.config/tt-top/config.toml)
+    #[arg(short, long, value_enum)]
+    pub theme: Option<ThemeId>,
 
-    /// Telemetry polling interval in milliseconds (100 - 10000)
-    #[arg(short, long, default_value_t = 500)]
-    pub interval: u64,
+    /// Telemetry polling interval in milliseconds (50 - 10000; adjust live with +/- keys)
+    #[arg(short, long)]
+    pub interval: Option<u64>,
 
     /// Run with simulated 4-card Tenstorrent fleet (Grayskull e150/e75, Wormhole n300, Blackhole p150)
     #[arg(short, long)]
@@ -38,6 +40,26 @@ pub struct Cli {
     /// Initial selected card index (0-based)
     #[arg(short, long, default_value_t = 0)]
     pub card: usize,
+
+    /// Stream continuous CSV telemetry to a file (Flight Recorder mode; also toggleable via 'W')
+    #[arg(long, value_name = "CSV_PATH")]
+    pub record: Option<PathBuf>,
+
+    /// Start built-in Prometheus /metrics HTTP exporter on host:port (e.g. 127.0.0.1:9108)
+    #[arg(long, value_name = "ADDR")]
+    pub prometheus: Option<String>,
+
+    /// Run headless Prometheus /metrics exporter only (no interactive TUI; requires --prometheus)
+    #[arg(long, requires = "prometheus")]
+    pub prometheus_only: bool,
+
+    /// Electricity rate in USD per kWh for live session energy cost estimation
+    #[arg(long, value_name = "USD")]
+    pub kwh_rate: Option<f64>,
+
+    /// Do not read or save ~/.config/tt-top/config.toml
+    #[arg(long)]
+    pub no_config: bool,
 }
 
 pub fn print_themes_list() {

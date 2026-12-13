@@ -26,8 +26,8 @@ pub fn render(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         .direction(Direction::Vertical)
         .constraints([
             Constraint::Length(10), // PCIe link & bandwidth health
-            Constraint::Min(9),     // BARs + System binding
-            Constraint::Length(9),  // AER error counters
+            Constraint::Min(9),     // Topology Tree + BARs + System binding
+            Constraint::Length(8),  // AER error counters
         ])
         .split(area);
 
@@ -35,12 +35,111 @@ pub fn render(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 
     let mid = Layout::default()
         .direction(Direction::Horizontal)
-        .constraints([Constraint::Percentage(54), Constraint::Percentage(46)])
+        .constraints([
+            Constraint::Percentage(34),
+            Constraint::Percentage(34),
+            Constraint::Percentage(32),
+        ])
         .split(rows[1]);
 
-    render_bar_regions(frame, mid[0], card, theme);
-    render_system_binding(frame, mid[1], card, theme);
+    render_topology_tree(frame, mid[0], card, theme);
+    render_bar_regions(frame, mid[1], card, theme);
+    render_system_binding(frame, mid[2], card, theme);
     render_aer_counters(frame, rows[2], card, theme);
+}
+
+fn render_topology_tree(frame: &mut Frame, area: Rect, card: &CardSnapshot, theme: &Theme) {
+    let hops = &card.pcie.topology_hops;
+    let mut lines = Vec::new();
+    lines.push(Line::from(Span::styled(
+        "CPU Host Root Complex",
+        Style::default()
+            .fg(theme.title)
+            .add_modifier(Modifier::BOLD),
+    )));
+
+    if hops.is_empty() {
+        lines.push(Line::from(Span::styled(
+            "  └─ (topology unavailable)",
+            theme.muted_style(),
+        )));
+    } else {
+        for (idx, hop) in hops.iter().enumerate() {
+            let indent = "  ".repeat(idx.min(5));
+            let branch = if hop.is_endpoint {
+                "└─▶ "
+            } else {
+                "├─ "
+            };
+            let is_bottleneck = (hop.current_gen > 0
+                && card.pcie.max_gen > 0
+                && hop.current_gen < card.pcie.max_gen)
+                || (hop.current_width > 0
+                    && card.pcie.max_link_width > 0
+                    && hop.current_width < card.pcie.max_link_width);
+
+            let link_txt = if hop.current_gen > 0 && hop.current_width > 0 {
+                format!("Gen{} x{}", hop.current_gen, hop.current_width)
+            } else {
+                "bridge".into()
+            };
+
+            let link_style = if is_bottleneck {
+                Style::default().fg(theme.warn).add_modifier(Modifier::BOLD)
+            } else if hop.is_endpoint {
+                Style::default().fg(theme.ok).add_modifier(Modifier::BOLD)
+            } else {
+                Style::default().fg(theme.accent_alt)
+            };
+
+            let mut spans = vec![
+                Span::styled(format!("{indent}{branch}"), theme.muted_style()),
+                Span::styled(
+                    hop.bdf.clone(),
+                    if hop.is_endpoint {
+                        Style::default()
+                            .fg(theme.accent)
+                            .add_modifier(Modifier::BOLD)
+                    } else {
+                        Style::default().fg(theme.text)
+                    },
+                ),
+                Span::styled(format!(" [{link_txt}]"), link_style),
+            ];
+            if hop.is_endpoint {
+                spans.push(Span::styled(
+                    format!(" TT{} {}", card.ordinal, card.card_type),
+                    Style::default()
+                        .fg(theme.title)
+                        .add_modifier(Modifier::BOLD),
+                ));
+            }
+            if is_bottleneck && !hop.is_endpoint {
+                spans.push(Span::styled(" ⚠", Style::default().fg(theme.warn)));
+            }
+            lines.push(Line::from(spans));
+
+            if !hop.shared_devices.is_empty() {
+                let shared_indent = "  ".repeat((idx + 1).min(6));
+                lines.push(Line::from(vec![
+                    Span::styled(format!("{shared_indent}└─ shared: "), theme.muted_style()),
+                    Span::styled(
+                        hop.shared_devices.join(", "),
+                        Style::default().fg(theme.warn),
+                    ),
+                ]));
+            }
+        }
+    }
+
+    frame.render_widget(
+        Paragraph::new(lines).block(panel_block(
+            "Live PCIe Bus Topology & Switches",
+            theme,
+            false,
+        )),
+        area,
+    );
 }
 
 fn render_link_health(frame: &mut Frame, area: Rect, card: &CardSnapshot, theme: &Theme) {

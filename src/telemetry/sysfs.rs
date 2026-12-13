@@ -6,16 +6,43 @@ use std::time::Instant;
 use chrono::Local;
 
 use super::types::{
-    AerCounters, CardSnapshot, ClockTelemetry, FirmwareInfo, FleetSnapshot, HostInfo, KmdInfo,
-    PcieBar, PcieInfo, ProcessInfo, SensorTelemetry, SiliconArch, compute_card_status,
+    AerCounters, CardSnapshot, ClockTelemetry, FirmwareInfo, FleetSnapshot, HostInfo, HostSensor,
+    KmdInfo, ListeningSocket, NetInterfaceInfo, NetworkTelemetry, PcieBar, PcieHop, PcieInfo,
+    ProcessInfo, SensorTelemetry, SiliconArch, compute_card_status,
     pcie_speed_to_gen_and_gbs_per_lane,
 };
 
 const SYS_CLASS_TENSTORRENT: &str = "/sys/class/tenstorrent";
 const SYS_MODULE_TENSTORRENT: &str = "/sys/module/tenstorrent";
 
+#[derive(Clone, Copy)]
+struct CpuSample {
+    total: u64,
+    idle: u64,
+}
+
+#[derive(Clone, Copy)]
+struct NetSample {
+    rx_bytes: u64,
+    tx_bytes: u64,
+    rx_pkts: u64,
+    tx_pkts: u64,
+    ts: Instant,
+}
+
+#[derive(Clone, Copy)]
+struct DiskSample {
+    read_sectors: u64,
+    write_sectors: u64,
+    ts: Instant,
+}
+
 pub struct SysfsCollector {
     prev_irq_counts: HashMap<u32, (u64, Instant)>,
+    prev_cpu_total: Option<CpuSample>,
+    prev_per_cpu: Vec<CpuSample>,
+    prev_net: HashMap<String, NetSample>,
+    prev_disk: Option<DiskSample>,
     uid_map: HashMap<u32, String>,
 }
 
@@ -29,6 +56,10 @@ impl SysfsCollector {
     pub fn new() -> Self {
         Self {
             prev_irq_counts: HashMap::new(),
+            prev_cpu_total: None,
+            prev_per_cpu: Vec::new(),
+            prev_net: HashMap::new(),
+            prev_disk: None,
             uid_map: load_uid_map(),
         }
     }
@@ -47,10 +78,22 @@ impl SysfsCollector {
 
     pub fn collect(&mut self) -> FleetSnapshot {
         let now = Instant::now();
-        let host = read_host_info();
+        let mut host = read_host_info();
+        let (cpu_pct, per_cpu) = self.sample_cpu_utilization();
+        host.cpu_util_pct = cpu_pct;
+        host.per_cpu_util = per_cpu;
+        let (disk_r, disk_w) = self.sample_disk_io(now);
+        host.disk_read_mbs = disk_r;
+        host.disk_write_mbs = disk_w;
+        host.chassis_sensors = read_host_chassis_sensors();
+
         let kmd = read_kmd_info();
         let irq_totals = read_proc_interrupts();
-        let processes = scan_tenstorrent_processes(&self.uid_map);
+        let (processes, socket_owners) = scan_tenstorrent_processes(&self.uid_map);
+        let network = self.collect_network(now, &socket_owners);
+
+        // Build map of upstream PCIe bridges -> NIC names for bottleneck attribution
+        let nic_paths = collect_nic_pci_paths(&network.interfaces);
 
         let mut pid_by_card: HashMap<u32, Vec<u32>> = HashMap::new();
         for proc_info in &processes {
@@ -65,7 +108,14 @@ impl SysfsCollector {
         let mut cards = Vec::with_capacity(card_entries.len());
         for (ordinal, class_path) in card_entries {
             let attached_pids = pid_by_card.remove(&ordinal).unwrap_or_default();
-            let card = self.read_card(ordinal, &class_path, &irq_totals, now, attached_pids);
+            let card = self.read_card(
+                ordinal,
+                &class_path,
+                &irq_totals,
+                &nic_paths,
+                now,
+                attached_pids,
+            );
             cards.push(card);
         }
 
@@ -80,6 +130,7 @@ impl SysfsCollector {
             timestamp: Local::now(),
             demo_mode: false,
             host,
+            network,
             kmd,
             cards,
             processes,
@@ -94,6 +145,7 @@ impl SysfsCollector {
         ordinal: u32,
         class_path: &Path,
         irq_totals: &HashMap<u32, u64>,
+        nic_paths: &[(String, String)],
         now: Instant,
         attached_pids: Vec<u32>,
     ) -> CardSnapshot {
@@ -129,7 +181,7 @@ impl SysfsCollector {
         }
 
         let device_dir = class_path.join("device");
-        let mut pcie = read_pcie_info(&device_dir, irq_totals);
+        let mut pcie = read_pcie_info(&device_dir, irq_totals, nic_paths);
 
         if let Some(irq) = pcie.irq {
             let count = pcie.irq_count;
@@ -287,11 +339,20 @@ fn read_hwmon_sensors(device_dir: &Path) -> SensorTelemetry {
     sensors
 }
 
-fn read_pcie_info(device_dir: &Path, irq_totals: &HashMap<u32, u64>) -> PcieInfo {
-    let bdf = fs::canonicalize(device_dir)
-        .ok()
+fn read_pcie_info(
+    device_dir: &Path,
+    irq_totals: &HashMap<u32, u64>,
+    nic_paths: &[(String, String)],
+) -> PcieInfo {
+    let canonical = fs::canonicalize(device_dir).ok();
+    let bdf = canonical
+        .as_deref()
         .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()))
         .unwrap_or_else(|| "unknown".to_string());
+    let topology_hops = canonical
+        .as_deref()
+        .map(|p| read_pcie_topology_hops(p, nic_paths))
+        .unwrap_or_default();
 
     let current_link_speed =
         read_trimmed(&device_dir.join("current_link_speed")).unwrap_or_default();
@@ -364,6 +425,7 @@ fn read_pcie_info(device_dir: &Path, irq_totals: &HashMap<u32, u64>) -> PcieInfo
         reset_method: read_trimmed(&device_dir.join("reset_method")),
         bars,
         aer,
+        topology_hops,
     }
 }
 
@@ -483,10 +545,15 @@ fn read_kmd_info() -> KmdInfo {
     }
 }
 
-fn scan_tenstorrent_processes(uid_map: &HashMap<u32, String>) -> Vec<ProcessInfo> {
+type SocketOwnerMap = HashMap<u64, (u32, String, bool)>;
+
+fn scan_tenstorrent_processes(
+    uid_map: &HashMap<u32, String>,
+) -> (Vec<ProcessInfo>, SocketOwnerMap) {
     let mut procs = Vec::new();
+    let mut socket_owners: SocketOwnerMap = HashMap::new();
     let Ok(entries) = fs::read_dir("/proc") else {
-        return procs;
+        return (procs, socket_owners);
     };
 
     for entry in entries.flatten() {
@@ -502,6 +569,9 @@ fn scan_tenstorrent_processes(uid_map: &HashMap<u32, String>) -> Vec<ProcessInfo
 
         let mut card_ordinals = Vec::new();
         let mut fd_count = 0usize;
+        let mut watcher_files = Vec::new();
+        let mut proc_socket_inodes = Vec::new();
+
         for fd_entry in fds.flatten() {
             if let Ok(target) = fs::read_link(fd_entry.path()) {
                 let target_str = target.to_string_lossy();
@@ -512,11 +582,38 @@ fn scan_tenstorrent_processes(uid_map: &HashMap<u32, String>) -> Vec<ProcessInfo
                     if !card_ordinals.contains(&ord) {
                         card_ordinals.push(ord);
                     }
+                } else if let Some(rest) = target_str
+                    .strip_prefix("socket:[")
+                    .and_then(|s| s.strip_suffix(']'))
+                    && let Ok(inode) = rest.parse::<u64>()
+                {
+                    proc_socket_inodes.push(inode);
+                } else if target_str.contains("watcher")
+                    || target_str.contains("tt-metal")
+                    || target_str.contains("tt_metal")
+                {
+                    let clean = sanitize_display(&target_str);
+                    if !clean.is_empty()
+                        && !watcher_files.contains(&clean)
+                        && watcher_files.len() < 4
+                    {
+                        watcher_files.push(clean);
+                    }
                 }
             }
         }
 
-        if card_ordinals.is_empty() {
+        let is_tt = !card_ordinals.is_empty();
+        if !proc_socket_inodes.is_empty() {
+            let comm = sanitize_display(
+                &read_trimmed(&proc_dir.join("comm")).unwrap_or_else(|| "?".into()),
+            );
+            for inode in proc_socket_inodes {
+                socket_owners.insert(inode, (pid, comm.clone(), is_tt));
+            }
+        }
+
+        if !is_tt {
             continue;
         }
         card_ordinals.sort_unstable();
@@ -558,11 +655,12 @@ fn scan_tenstorrent_processes(uid_map: &HashMap<u32, String>) -> Vec<ProcessInfo
             cpu_time_secs,
             card_ordinals,
             fd_count,
+            watcher_files,
         });
     }
 
     procs.sort_by_key(|p| p.pid);
-    procs
+    (procs, socket_owners)
 }
 
 fn parse_proc_status(content: &str) -> (u32, String, u32, u64, u64) {
@@ -646,29 +744,50 @@ fn read_host_info() -> HostInfo {
         })
         .unwrap_or((0.0, 0.0, 0.0));
 
-    let (mem_total_mb, mem_used_mb) = read_raw(Path::new("/proc/meminfo"))
-        .map(|s| {
-            let mut total_kb = 0u64;
-            let mut avail_kb = 0u64;
-            for line in s.lines() {
-                if let Some(rest) = line.strip_prefix("MemTotal:") {
-                    total_kb = rest
-                        .split_whitespace()
-                        .next()
-                        .and_then(|v| v.parse().ok())
-                        .unwrap_or(0);
-                } else if let Some(rest) = line.strip_prefix("MemAvailable:") {
-                    avail_kb = rest
-                        .split_whitespace()
-                        .next()
-                        .and_then(|v| v.parse().ok())
-                        .unwrap_or(0);
+    let (mem_total_mb, mem_used_mb, swap_total_mb, swap_used_mb) =
+        read_raw(Path::new("/proc/meminfo"))
+            .map(|s| {
+                let mut total_kb = 0u64;
+                let mut avail_kb = 0u64;
+                let mut swap_total_kb = 0u64;
+                let mut swap_free_kb = 0u64;
+                for line in s.lines() {
+                    if let Some(rest) = line.strip_prefix("MemTotal:") {
+                        total_kb = rest
+                            .split_whitespace()
+                            .next()
+                            .and_then(|v| v.parse().ok())
+                            .unwrap_or(0);
+                    } else if let Some(rest) = line.strip_prefix("MemAvailable:") {
+                        avail_kb = rest
+                            .split_whitespace()
+                            .next()
+                            .and_then(|v| v.parse().ok())
+                            .unwrap_or(0);
+                    } else if let Some(rest) = line.strip_prefix("SwapTotal:") {
+                        swap_total_kb = rest
+                            .split_whitespace()
+                            .next()
+                            .and_then(|v| v.parse().ok())
+                            .unwrap_or(0);
+                    } else if let Some(rest) = line.strip_prefix("SwapFree:") {
+                        swap_free_kb = rest
+                            .split_whitespace()
+                            .next()
+                            .and_then(|v| v.parse().ok())
+                            .unwrap_or(0);
+                    }
                 }
-            }
-            let used_kb = total_kb.saturating_sub(avail_kb);
-            (total_kb / 1024, used_kb / 1024)
-        })
-        .unwrap_or((0, 0));
+                let used_kb = total_kb.saturating_sub(avail_kb);
+                let swap_used_kb = swap_total_kb.saturating_sub(swap_free_kb);
+                (
+                    total_kb / 1024,
+                    used_kb / 1024,
+                    swap_total_kb / 1024,
+                    swap_used_kb / 1024,
+                )
+            })
+            .unwrap_or((0, 0, 0, 0));
 
     let cpu_count = std::thread::available_parallelism()
         .map(|n| n.get())
@@ -681,8 +800,421 @@ fn read_host_info() -> HostInfo {
         load_avg,
         mem_total_mb,
         mem_used_mb,
+        swap_total_mb,
+        swap_used_mb,
         cpu_count,
+        cpu_util_pct: 0.0,
+        per_cpu_util: Vec::new(),
+        disk_read_mbs: 0.0,
+        disk_write_mbs: 0.0,
+        chassis_sensors: Vec::new(),
     }
+}
+
+impl SysfsCollector {
+    fn sample_cpu_utilization(&mut self) -> (f64, Vec<f64>) {
+        let Some(content) = read_raw(Path::new("/proc/stat")) else {
+            return (0.0, Vec::new());
+        };
+        let mut cur_total: Option<CpuSample> = None;
+        let mut cur_cores: Vec<CpuSample> = Vec::new();
+
+        for line in content.lines() {
+            if let Some(rest) = line.strip_prefix("cpu ") {
+                cur_total = parse_cpu_sample(rest);
+            } else if line.starts_with("cpu") {
+                if let Some((_, rest)) = line.split_once(char::is_whitespace)
+                    && let Some(sample) = parse_cpu_sample(rest)
+                {
+                    cur_cores.push(sample);
+                }
+            } else {
+                break;
+            }
+        }
+
+        let total_pct = match (self.prev_cpu_total, cur_total) {
+            (Some(prev), Some(cur)) => cpu_delta_pct(prev, cur),
+            _ => 0.0,
+        };
+        self.prev_cpu_total = cur_total;
+
+        let per_core: Vec<f64> = cur_cores
+            .iter()
+            .enumerate()
+            .map(|(i, &cur)| {
+                self.prev_per_cpu
+                    .get(i)
+                    .map(|&prev| cpu_delta_pct(prev, cur))
+                    .unwrap_or(0.0)
+            })
+            .collect();
+        self.prev_per_cpu = cur_cores;
+
+        (total_pct, per_core)
+    }
+
+    fn sample_disk_io(&mut self, now: Instant) -> (f64, f64) {
+        let Some(content) = read_raw(Path::new("/proc/diskstats")) else {
+            return (0.0, 0.0);
+        };
+        let mut read_sectors = 0u64;
+        let mut write_sectors = 0u64;
+
+        for line in content.lines() {
+            let parts: Vec<&str> = line.split_whitespace().collect();
+            if parts.len() < 10 {
+                continue;
+            }
+            let dev = parts[2];
+            // Count whole block devices (nvme*n*, sd*, vd*) and skip partitions/loops
+            let is_whole_nvme = dev.starts_with("nvme") && !dev.contains('p');
+            let is_whole_sd = (dev.starts_with("sd") || dev.starts_with("vd"))
+                && !dev.chars().last().is_some_and(|c| c.is_ascii_digit());
+            if !(is_whole_nvme || is_whole_sd) {
+                continue;
+            }
+            read_sectors = read_sectors.saturating_add(parts[5].parse::<u64>().unwrap_or(0));
+            write_sectors = write_sectors.saturating_add(parts[9].parse::<u64>().unwrap_or(0));
+        }
+
+        let (r_mbs, w_mbs) = if let Some(prev) = self.prev_disk {
+            let dt = now.duration_since(prev.ts).as_secs_f64();
+            if dt > 0.02 {
+                let dr = read_sectors.saturating_sub(prev.read_sectors) as f64 * 512.0;
+                let dw = write_sectors.saturating_sub(prev.write_sectors) as f64 * 512.0;
+                (dr / dt / (1024.0 * 1024.0), dw / dt / (1024.0 * 1024.0))
+            } else {
+                (0.0, 0.0)
+            }
+        } else {
+            (0.0, 0.0)
+        };
+
+        self.prev_disk = Some(DiskSample {
+            read_sectors,
+            write_sectors,
+            ts: now,
+        });
+        (r_mbs, w_mbs)
+    }
+
+    fn collect_network(
+        &mut self,
+        now: Instant,
+        socket_owners: &SocketOwnerMap,
+    ) -> NetworkTelemetry {
+        let mut interfaces = Vec::new();
+        let net_root = Path::new("/sys/class/net");
+        if let Ok(entries) = fs::read_dir(net_root) {
+            let mut names: Vec<(String, PathBuf)> = entries
+                .flatten()
+                .filter(|e| e.path().is_dir())
+                .map(|e| (e.file_name().to_string_lossy().to_string(), e.path()))
+                .collect();
+            names.sort_by(|a, b| a.0.cmp(&b.0));
+
+            for (name, path) in names {
+                let is_loopback = name == "lo";
+                let operstate =
+                    read_trimmed(&path.join("operstate")).unwrap_or_else(|| "unknown".into());
+                let speed_mbps = read_i32(&path.join("speed"))
+                    .filter(|&v| v > 0)
+                    .map(|v| v as u32);
+                let mac_addr = read_trimmed(&path.join("address")).unwrap_or_else(|| "—".into());
+                let pcie_bdf = fs::canonicalize(path.join("device"))
+                    .ok()
+                    .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()));
+                let is_virtual = pcie_bdf.is_none();
+
+                let stats = path.join("statistics");
+                let rx_bytes_total = read_u64(&stats.join("rx_bytes")).unwrap_or(0);
+                let tx_bytes_total = read_u64(&stats.join("tx_bytes")).unwrap_or(0);
+                let rx_pkts = read_u64(&stats.join("rx_packets")).unwrap_or(0);
+                let tx_pkts = read_u64(&stats.join("tx_packets")).unwrap_or(0);
+                let rx_errors = read_u64(&stats.join("rx_errors")).unwrap_or(0);
+                let tx_errors = read_u64(&stats.join("tx_errors")).unwrap_or(0);
+                let rx_drops = read_u64(&stats.join("rx_dropped")).unwrap_or(0);
+                let tx_drops = read_u64(&stats.join("tx_dropped")).unwrap_or(0);
+
+                let (rx_bps, tx_bps, rx_pps, tx_pps) = if let Some(prev) = self.prev_net.get(&name)
+                {
+                    let dt = now.duration_since(prev.ts).as_secs_f64();
+                    if dt > 0.02 {
+                        (
+                            rx_bytes_total.saturating_sub(prev.rx_bytes) as f64 / dt,
+                            tx_bytes_total.saturating_sub(prev.tx_bytes) as f64 / dt,
+                            rx_pkts.saturating_sub(prev.rx_pkts) as f64 / dt,
+                            tx_pkts.saturating_sub(prev.tx_pkts) as f64 / dt,
+                        )
+                    } else {
+                        (0.0, 0.0, 0.0, 0.0)
+                    }
+                } else {
+                    (0.0, 0.0, 0.0, 0.0)
+                };
+
+                self.prev_net.insert(
+                    name.clone(),
+                    NetSample {
+                        rx_bytes: rx_bytes_total,
+                        tx_bytes: tx_bytes_total,
+                        rx_pkts,
+                        tx_pkts,
+                        ts: now,
+                    },
+                );
+
+                interfaces.push(NetInterfaceInfo {
+                    name,
+                    operstate,
+                    speed_mbps,
+                    mac_addr,
+                    pcie_bdf,
+                    is_loopback,
+                    is_virtual,
+                    rx_bytes_total,
+                    tx_bytes_total,
+                    rx_bytes_per_sec: rx_bps,
+                    tx_bytes_per_sec: tx_bps,
+                    rx_packets_per_sec: rx_pps,
+                    tx_packets_per_sec: tx_pps,
+                    rx_errors,
+                    tx_errors,
+                    rx_drops,
+                    tx_drops,
+                });
+            }
+        }
+
+        // Sort physical UP interfaces first
+        interfaces.sort_by(|a, b| {
+            let rank = |n: &NetInterfaceInfo| -> u8 {
+                if !n.is_loopback && !n.is_virtual && n.operstate == "up" {
+                    0
+                } else if !n.is_loopback && !n.is_virtual {
+                    1
+                } else if !n.is_loopback {
+                    2
+                } else {
+                    3
+                }
+            };
+            rank(a).cmp(&rank(b)).then_with(|| a.name.cmp(&b.name))
+        });
+
+        let total_rx_bytes_per_sec: f64 = interfaces
+            .iter()
+            .filter(|i| !i.is_loopback)
+            .map(|i| i.rx_bytes_per_sec)
+            .sum();
+        let total_tx_bytes_per_sec: f64 = interfaces
+            .iter()
+            .filter(|i| !i.is_loopback)
+            .map(|i| i.tx_bytes_per_sec)
+            .sum();
+
+        let mut listening_sockets = Vec::new();
+        if let Some(txt) = read_raw(Path::new("/proc/net/tcp")) {
+            listening_sockets.extend(parse_proc_net_tcp(&txt, "tcp", socket_owners));
+        }
+        if let Some(txt) = read_raw(Path::new("/proc/net/tcp6")) {
+            listening_sockets.extend(parse_proc_net_tcp(&txt, "tcp6", socket_owners));
+        }
+        listening_sockets.sort_by(|a, b| {
+            b.is_tt_process
+                .cmp(&a.is_tt_process)
+                .then_with(|| a.port.cmp(&b.port))
+        });
+
+        NetworkTelemetry {
+            interfaces,
+            listening_sockets,
+            total_rx_bytes_per_sec,
+            total_tx_bytes_per_sec,
+        }
+    }
+}
+
+fn parse_cpu_sample(rest: &str) -> Option<CpuSample> {
+    let vals: Vec<u64> = rest
+        .split_whitespace()
+        .filter_map(|s| s.parse::<u64>().ok())
+        .collect();
+    if vals.len() < 4 {
+        return None;
+    }
+    let total: u64 = vals.iter().copied().sum();
+    let idle = vals[3].saturating_add(vals.get(4).copied().unwrap_or(0));
+    Some(CpuSample { total, idle })
+}
+
+fn cpu_delta_pct(prev: CpuSample, cur: CpuSample) -> f64 {
+    let dt = cur.total.saturating_sub(prev.total);
+    let di = cur.idle.saturating_sub(prev.idle);
+    if dt == 0 {
+        0.0
+    } else {
+        ((dt.saturating_sub(di)) as f64 / dt as f64 * 100.0).clamp(0.0, 100.0)
+    }
+}
+
+fn read_host_chassis_sensors() -> Vec<HostSensor> {
+    let mut sensors = Vec::new();
+    let Ok(entries) = fs::read_dir("/sys/class/hwmon") else {
+        return sensors;
+    };
+    let mut dirs: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+    dirs.sort();
+
+    for dir in dirs {
+        let chip = read_trimmed(&dir.join("name")).unwrap_or_default();
+        let lower = chip.to_ascii_lowercase();
+        if chip.is_empty()
+            || lower.contains("grayskull")
+            || lower.contains("wormhole")
+            || lower.contains("blackhole")
+        {
+            continue;
+        }
+        // Take first readable temperature input (temp1_input..temp3_input)
+        for idx in 1..=3 {
+            let input_path = dir.join(format!("temp{idx}_input"));
+            if let Some(millic) = read_f64(&input_path) {
+                let temp_c = millic / 1000.0;
+                if (-20.0..=150.0).contains(&temp_c) {
+                    let label = read_trimmed(&dir.join(format!("temp{idx}_label")))
+                        .unwrap_or_else(|| format!("temp{idx}"));
+                    sensors.push(HostSensor {
+                        chip: sanitize_display(&chip),
+                        label: sanitize_display(&label),
+                        temp_c,
+                    });
+                    break;
+                }
+            }
+        }
+    }
+    sensors
+}
+
+fn collect_nic_pci_paths(ifaces: &[NetInterfaceInfo]) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for nic in ifaces {
+        if nic.is_virtual || nic.is_loopback {
+            continue;
+        }
+        let dev_path = Path::new("/sys/class/net").join(&nic.name).join("device");
+        if let Ok(canon) = fs::canonicalize(dev_path) {
+            out.push((nic.name.clone(), canon.to_string_lossy().to_string()));
+        }
+    }
+    out
+}
+
+fn read_pcie_topology_hops(canonical_dev: &Path, nic_paths: &[(String, String)]) -> Vec<PcieHop> {
+    let mut hops = Vec::new();
+    let mut cur = PathBuf::new();
+
+    for comp in canonical_dev.components() {
+        cur.push(comp);
+        let name = comp.as_os_str().to_string_lossy().to_string();
+        if is_pci_bdf(&name) {
+            let speed = read_trimmed(&cur.join("current_link_speed")).unwrap_or_default();
+            let width = read_u32(&cur.join("current_link_width")).unwrap_or(0);
+            let (pcie_gen, _) = pcie_speed_to_gen_and_gbs_per_lane(&speed);
+            let is_endpoint = cur == canonical_dev;
+            let mut shared_devices = Vec::new();
+            if !is_endpoint {
+                let hop_str = cur.to_string_lossy();
+                for (nic_name, nic_canon) in nic_paths {
+                    if nic_canon.starts_with(hop_str.as_ref()) && !shared_devices.contains(nic_name)
+                    {
+                        shared_devices.push(nic_name.clone());
+                    }
+                }
+            }
+            hops.push(PcieHop {
+                bdf: name,
+                current_speed: speed,
+                current_width: width,
+                current_gen: pcie_gen,
+                is_endpoint,
+                shared_devices,
+            });
+        }
+    }
+    hops
+}
+
+fn is_pci_bdf(s: &str) -> bool {
+    // Format: DDDD:BB:DD.F (12 chars)
+    let bytes = s.as_bytes();
+    bytes.len() == 12
+        && bytes[4] == b':'
+        && bytes[7] == b':'
+        && bytes[10] == b'.'
+        && bytes
+            .iter()
+            .enumerate()
+            .all(|(i, &b)| matches!(i, 4 | 7 | 10) || b.is_ascii_hexdigit())
+}
+
+pub fn parse_proc_net_tcp(
+    content: &str,
+    proto: &str,
+    socket_owners: &HashMap<u64, (u32, String, bool)>,
+) -> Vec<ListeningSocket> {
+    let mut out = Vec::new();
+    for line in content.lines().skip(1) {
+        let parts: Vec<&str> = line.split_whitespace().collect();
+        if parts.len() < 10 {
+            continue;
+        }
+        // State 0A == TCP_LISTEN
+        if parts[3] != "0A" {
+            continue;
+        }
+        let Some((ip_hex, port_hex)) = parts[1].split_once(':') else {
+            continue;
+        };
+        let Ok(port) = u16::from_str_radix(port_hex, 16) else {
+            continue;
+        };
+        let inode = parts[9].parse::<u64>().unwrap_or(0);
+        let local_addr = decode_proc_net_ip(ip_hex);
+        let (owner_pid, owner_comm, is_tt_process) = socket_owners
+            .get(&inode)
+            .map(|(p, c, tt)| (Some(*p), Some(c.clone()), *tt))
+            .unwrap_or((None, None, false));
+
+        out.push(ListeningSocket {
+            proto: proto.to_string(),
+            local_addr,
+            port,
+            inode,
+            owner_pid,
+            owner_comm,
+            is_tt_process,
+        });
+    }
+    out
+}
+
+fn decode_proc_net_ip(hex: &str) -> String {
+    if hex.len() == 8
+        && let Ok(v) = u32::from_str_radix(hex, 16)
+    {
+        let b = v.to_le_bytes();
+        return format!("{}.{}.{}.{}", b[0], b[1], b[2], b[3]);
+    }
+    if hex == "00000000000000000000000000000000" {
+        return "::".to_string();
+    }
+    if hex == "00000000000000000000000001000000" {
+        return "::1".to_string();
+    }
+    hex.to_string()
 }
 
 fn load_uid_map() -> HashMap<u32, String> {
