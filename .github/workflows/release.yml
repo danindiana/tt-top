@@ -43,7 +43,10 @@ jobs:
           mkdir -p release
           cp artifacts/dist-x86_64/tt-top-linux-x86_64.tar.gz release/
           cat artifacts/dist-x86_64/SHA256SUMS.x86_64 > release/SHA256SUMS
-          gh release create "${GITHUB_REF_NAME}" release/* \
-            --title "tt-top ${GITHUB_REF_NAME}" \
-            --generate-notes \
-            --clobber || gh release upload "${GITHUB_REF_NAME}" release/* --clobber
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" release/* --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" release/* \
+              --title "tt-top ${GITHUB_REF_NAME}" \
+              --generate-notes
+          fi
