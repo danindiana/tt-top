@@ -366,8 +366,13 @@ fn render_host_bottleneck_and_thermals(frame: &mut Frame, area: Rect, app: &App,
     let per_row = if inner.width >= 60 { 4 } else { 2 };
     for chunk_start in (0..host.per_cpu_util.len().min(32)).step_by(per_row) {
         let mut spans = Vec::new();
-        for i in chunk_start..(chunk_start + per_row).min(host.per_cpu_util.len()) {
-            let pct = host.per_cpu_util[i];
+        for (i, &pct) in host
+            .per_cpu_util
+            .iter()
+            .enumerate()
+            .skip(chunk_start)
+            .take(per_row)
+        {
             let ratio = (pct / 100.0).clamp(0.0, 1.0);
             let color = theme.ratio_color(ratio);
             let filled = (ratio * 5.0).round() as usize;
@@ -420,5 +425,52 @@ fn fmt_rate(bytes_per_sec: f64) -> String {
         format!("{:.1} KB/s", bytes_per_sec / 1024.0)
     } else {
         format!("{:.0} B/s", bytes_per_sec)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::telemetry::TelemetrySource;
+    use crate::theme::ThemeId;
+    use ratatui::{Terminal, backend::TestBackend};
+
+    #[test]
+    fn per_cpu_rows_preserve_indices_values_and_limit() {
+        let theme = ThemeId::Tenstorrent.palette();
+        let mut app = App::new(TelemetrySource::new(true), ThemeId::Tenstorrent, 500, 0);
+
+        for (width, per_row) in [(50, 2), (80, 4)] {
+            for count in [0, 3, 5, 33] {
+                app.snapshot.host.per_cpu_util = (0..count).map(|i| i as f64).collect();
+                let mut terminal = Terminal::new(TestBackend::new(width, 50)).unwrap();
+                terminal
+                    .draw(|frame| {
+                        render_host_bottleneck_and_thermals(frame, frame.area(), &app, &theme)
+                    })
+                    .unwrap();
+                let rows: Vec<String> = terminal
+                    .backend()
+                    .buffer()
+                    .content
+                    .chunks(width as usize)
+                    .map(|row| row.iter().map(|cell| cell.symbol()).collect())
+                    .collect();
+                let first_row = rows.iter().position(|row| row.contains("C00 "));
+
+                if count == 0 {
+                    assert!(first_row.is_none());
+                    continue;
+                }
+
+                let first_row = first_row.unwrap();
+                for i in 0..count.min(32) {
+                    let row = &rows[first_row + i / per_row];
+                    assert!(row.contains(&format!("C{i:02} ")));
+                    assert!(row.contains(&format!("{i:>3}%")));
+                }
+                assert!(!rows.iter().any(|row| row.contains("C32 ")));
+            }
+        }
     }
 }
