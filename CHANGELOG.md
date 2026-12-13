@@ -2,6 +2,15 @@
 
 All notable changes to **`tt-top`** are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Tab 3: `Tensix` Core Utilization Squares Matrix** (`src/ui/tensix.rs`, `TensixCoreGrid`):
+  - Renders every Tensix core on the selected card as an individual geometric small square (`4×2`) that smoothly fills and drains across 16 bottom-to-top vertical levels (`▁`–`█`) with dynamic theme-aware heat colors and clear harvested row indicators (`░░`).
+  - Interactive display toggles: **`v`** for `%` numeric overlay inside each core square and **`g`** for compact (`2×1`) vs full geometric (`4×2`) tiles (with automatic responsive fallback for smaller terminals).
+  - Live sidebar showing aggregate mean utilization gauge, peak `(X, Y)` core, `▲ rising` / `▼ draining` core counts, 4-bucket utilization distribution histogram, 240-sample aggregate utilization sparkline, and per-row NoC activity bars.
+  - Added `diagrams/tensix-grid.svg` and unit/rendering tests for all 16 fill levels and grid dynamics.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

@@ -1,7 +1,7 @@
 flowchart TD
     ROOT["TT-TOP Terminal Frame"]
     HDR["Header Bar (3 rows)<br/>TT-TOP Badge · LIVE/DEMO · Poll Rate · Host/Kernel · tt-kmd · Fleet Power · Peak Temp · Active Theme · Clock"]
-    TABS["Navigation Bar (3 rows)<br/>[1] Overview | [2] Telemetry | [3] Silicon & FW | [4] PCIe & Bus | [5] Procs & KMD | [6] Alerts & Log"]
+    TABS["Navigation Bar (3 rows)<br/>[1] Overview | [2] Telemetry | [3] Tensix | [4] Silicon | [5] PCIe | [6] Procs/KMD | [7] Alerts"]
     BODY["Active View Body (Dynamic Min Height)"]
     FTR["Footer Bar (1 row)<br/>Keybind Chips or 3s Toast Notification Banner"]
 
@@ -12,10 +12,11 @@ flowchart TD
 
     BODY --> V1["Tab 1: Overview<br/>Fleet Table + 5 Live Gauges + Braille Power/Temp Chart + AICLK Sparkline + Identity & Active Procs"]
     BODY --> V2["Tab 2: Telemetry<br/>4x High-Res Braille Oscilloscopes (Single Card or 'a' Fleet Overlay) + Exhaustive Min/Avg/Max/Efficiency Table"]
-    BODY --> V3["Tab 3: Silicon & FW<br/>Unicode Tensix Core Die Floorplan + Clocks + Firmware Manifest + Arch Specs + Raw tt_* Sysfs"]
-    BODY --> V4["Tab 4: PCIe & Bus<br/>Link Health & Lane Visualizer + Bandwidth Gauge + BAR0-5 Map + IRQ/IOMMU/NUMA + AER Breakdown"]
-    BODY --> V5["Tab 5: Procs & KMD<br/>Active /dev/tenstorrent/* Processes + Cmdline Inspector + tt-kmd Status & Scrollable Kernel Parameters"]
-    BODY --> V6["Tab 6: Alerts & Log<br/>Automated Per-Card Health Audit Matrix + Scrollable Timestamped Diagnostic Event Stream"]
+    BODY --> V3["Tab 3: Tensix<br/>Per-Core Utilization Filling Squares Matrix (16-level smooth fill, 'v' % overlay, 'g' compact) + Histogram & Row Bars"]
+    BODY --> V4["Tab 4: Silicon<br/>Unicode Tensix Core Die Floorplan + Clocks + Firmware Manifest + Arch Specs + Raw tt_* Sysfs"]
+    BODY --> V5["Tab 5: PCIe<br/>Link Health & Lane Visualizer + Bandwidth Gauge + BAR0-5 Map + IRQ/IOMMU/NUMA + AER Breakdown"]
+    BODY --> V6["Tab 6: Procs/KMD<br/>Active /dev/tenstorrent/* Processes + Cmdline Inspector + tt-kmd Status & Scrollable Kernel Parameters"]
+    BODY --> V7["Tab 7: Alerts<br/>Automated Per-Card Health Audit Matrix + Scrollable Timestamped Diagnostic Event Stream"]
 
     ROOT -.-> M1["Modal: Theme Picker ('c')<br/>8 Built-in Schemes w/ Swatches & Live Preview"]
     ROOT -.-> M2["Modal: Help & Keybinds ('?')<br/>Full Keyboard Reference & Passive-Safety Note"]

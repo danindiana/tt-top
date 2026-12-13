@@ -24,7 +24,7 @@
 - [Interface Overview](#interface-overview)
 - [Exhaustive Telemetry Coverage](#exhaustive-telemetry-coverage)
 - [Color Schemes](#color-schemes)
-- [The 6 Interactive TUI Views](#the-6-interactive-tui-views)
+- [The 7 Interactive TUI Views](#the-7-interactive-tui-views)
 - [Installation & Building](#installation--building)
 - [CLI Usage & Scripting](#cli-usage--scripting)
 - [Interactive Keybindings](#interactive-keybindings)
@@ -104,16 +104,21 @@ Running inference, training, or kernel bring-up on **Tenstorrent Grayskull (`e75
 
 ---
 
-## The 6 Interactive TUI Views
+## The 7 Interactive TUI Views
+
+<p align="center">
+  <img src="./diagrams/tensix-grid.svg" alt="tt-top Tab 3 Tensix Core Utilization Squares Matrix" width="100%" />
+</p>
 
 | Key | View | What You Get |
 | :---: | :--- | :--- |
 | **`1`** | **Overview** *(Mission Control)* | Multi-card Fleet Summary table · Selected card 5-rail horizontal gauges (`ASIC Temp`, `Board Power`, `Current/TDC`, `VCore`, `AICLK`) + `MHz/W` & `V×I` metrics · Real-time Braille Power & Thermal trace · `AICLK` sparkline · Hardware identity & active processes strip |
 | **`2`** | **Telemetry** *(Deep Oscilloscope)* | 4 high-resolution Braille `Chart` oscilloscopes (`Power`, `Temperature`, `Current`, `AICLK`) · Press **`a`** to toggle **Fleet Overlay Mode** comparing all cards side-by-side · Exhaustive **Current / Min / Avg / Max / Limit / Headroom / Sample Count** statistics table |
-| **`3`** | **Silicon & FW** *(Die & Architecture)* | Thermal-tinted Unicode **Tensix Core Die Floorplan** visualizing active vs harvested Tensix rows, DRAM channels, ARC core, PCIe endpoint, and Wormhole/Blackhole Ethernet cores · Clock domains · Complete firmware manifest · Silicon specs (`L1 SRAM`, `DRAM`, `NoC`, `Matrix precisions`) · Raw `/sys/class/tenstorrent/tenstorrent!N/*` attributes |
-| **`4`** | **PCIe & Bus** *(Fabric Diagnostics)* | Visual per-lane PCIe link visualizer (`██` active vs `░░` unused) · Unidirectional GB/s bandwidth gauge & automatic degradation warning · `BAR0`–`BAR5` memory region map (`64-bit`/`Prefetch`/`MMIO`) · Full **AER** error table (Correctable / Non-Fatal / Fatal + non-zero counters) · IRQ count & rate, IOMMU group, NUMA node, CPU affinity, DMA mask, power state |
-| **`5`** | **Procs & KMD** *(Workloads & Driver)* | Live table of processes holding `/dev/tenstorrent/*` (`PID`, `User`, `Cards`, `FDs`, `Threads`, `RSS`, `CPU(s)`, `Command`) · Full wrapped command-line & memory inspector · `tt-kmd` driver status & host context · Scrollable `/sys/module/tenstorrent/parameters/*` table |
-| **`6`** | **Alerts & Log** *(Health & Diagnostics)* | Automated **Hardware Health Audit Matrix** (`Thermal`, `Power`, `VCore`, `PCIe Link`, `AER`, `FW`, `Overall` per card) · Scrollable timestamped event stream tracking PCIe degradation, thermal alerts, AER jumps, process attach/detach, theme switches, and JSON exports |
+| **`3`** | **Tensix** *(Core Utilization Squares)* | Every Tensix core rendered as an individual geometric small square (`4×2`) that smoothly **fills up and drains down across 16 vertical levels** (`▁`–`█`) with dynamic heat shading · Harvested rows clearly marked (`░░`) · Toggle **`v`** for live `%` overlays inside each square and **`g`** for compact (`2×1`) mode · Aggregate mean gauge, peak `(X, Y)` core, `▲ rising / ▼ draining` counters, 4-bucket load histogram, utilization sparkline, and per-row NoC activity bars |
+| **`4`** | **Silicon** *(Die & Firmware)* | Thermal-tinted Unicode **Tensix Core Die Floorplan** visualizing active vs harvested Tensix rows, DRAM channels, ARC core, PCIe endpoint, and Wormhole/Blackhole Ethernet cores · Clock domains · Complete firmware manifest · Silicon specs (`L1 SRAM`, `DRAM`, `NoC`, `Matrix precisions`) · Raw `/sys/class/tenstorrent/tenstorrent!N/*` attributes |
+| **`5`** | **PCIe** *(Fabric Diagnostics)* | Visual per-lane PCIe link visualizer (`██` active vs `░░` unused) · Unidirectional GB/s bandwidth gauge & automatic degradation warning · `BAR0`–`BAR5` memory region map (`64-bit`/`Prefetch`/`MMIO`) · Full **AER** error table (Correctable / Non-Fatal / Fatal + non-zero counters) · IRQ count & rate, IOMMU group, NUMA node, CPU affinity, DMA mask, power state |
+| **`6`** | **Procs/KMD** *(Workloads & Driver)* | Live table of processes holding `/dev/tenstorrent/*` (`PID`, `User`, `Cards`, `FDs`, `Threads`, `RSS`, `CPU(s)`, `Command`) · Full wrapped command-line & memory inspector · `tt-kmd` driver status & host context · Scrollable `/sys/module/tenstorrent/parameters/*` table |
+| **`7`** | **Alerts** *(Health & Diagnostics)* | Automated **Hardware Health Audit Matrix** (`Thermal`, `Power`, `VCore`, `PCIe Link`, `AER`, `FW`, `Overall` per card) · Scrollable timestamped event stream tracking PCIe degradation, thermal alerts, AER jumps, process attach/detach, theme switches, and JSON exports |
 
 ---
 
@@ -199,11 +204,12 @@ tt-top --list-themes
 
 | Key | Action |
 | :--- | :--- |
-| **`1` – `6`** | Jump directly to view (`1` Overview, `2` Telemetry, `3` Silicon & FW, `4` PCIe & Bus, `5` Procs & KMD, `6` Alerts & Log) |
+| **`1` – `7`** | Jump directly to view (`1` Overview, `2` Telemetry, `3` Tensix, `4` Silicon, `5` PCIe, `6` Procs/KMD, `7` Alerts) |
 | **`Tab` / `Shift+Tab`** | Cycle forward / backward through views |
 | **`↑` / `↓`** or **`j` / `k`** | Switch selected Tenstorrent card (or scroll active list in Procs / Alerts tabs) |
 | **`←` / `→`** or **`h` / `l`** | Switch previous / next Tenstorrent card from any tab |
-| **`PgUp` / `PgDn`** | Scroll `tt-kmd` kernel parameters table (Tab 5) or Event log (Tab 6) |
+| **`PgUp` / `PgDn`** | Scroll `tt-kmd` kernel parameters table (Tab 6) or Event log (Tab 7) |
+| **`v` / `g`** | Toggle `%` numeric labels / Full (`4×2`) vs Compact (`2×1`) filling squares in Tab 3 (`Tensix`) |
 | **`c`** | Open interactive **Color Scheme Picker** modal with live preview |
 | **`t` / `T`** | Instantly cycle next / previous color scheme |
 | **`Space`** | Pause / resume live polling (freeze oscilloscopes to inspect spikes) |
@@ -263,6 +269,7 @@ All architecture, data-flow, UI layout, and palette diagrams live in [`diagrams/
 - [`diagrams/architecture.svg`](./diagrams/architecture.svg) · [`diagrams/architecture.mmd`](./diagrams/architecture.mmd)
 - [`diagrams/data-flow.svg`](./diagrams/data-flow.svg) · [`diagrams/data-flow.mmd`](./diagrams/data-flow.mmd)
 - [`diagrams/tui-layout.svg`](./diagrams/tui-layout.svg) · [`diagrams/tui-layout.mmd`](./diagrams/tui-layout.mmd)
+- [`diagrams/tensix-grid.svg`](./diagrams/tensix-grid.svg)
 - [`diagrams/theme-palettes.svg`](./diagrams/theme-palettes.svg)
 
 ---
@@ -295,10 +302,11 @@ tt-top/
 │       ├── mod.rs              # Root frame, header bar, tab bar, gauges, footer & toasts
 │       ├── overview.rs         # Tab 1: Mission Control overview
 │       ├── telemetry.rs        # Tab 2: 4-panel Braille oscilloscopes & fleet overlay
-│       ├── silicon.rs          # Tab 3: Tensix die floorplan, clocks, FW & raw sysfs
-│       ├── pcie.rs             # Tab 4: PCIe link/lanes, BARs, AER, IRQ/IOMMU/NUMA
-│       ├── processes.rs        # Tab 5: Live client processes & tt-kmd parameters
-│       ├── events.rs           # Tab 6: Health audit matrix & live event log
+│       ├── tensix.rs           # Tab 3: Per-core Tensix utilization filling squares matrix
+│       ├── silicon.rs          # Tab 4: Tensix die floorplan, clocks, FW & raw sysfs
+│       ├── pcie.rs             # Tab 5: PCIe link/lanes, BARs, AER, IRQ/IOMMU/NUMA
+│       ├── processes.rs        # Tab 6: Live client processes & tt-kmd parameters
+│       ├── events.rs           # Tab 7: Health audit matrix & live event log
 │       └── modals.rs           # Live-preview Theme Picker & Help modals
 └── tests/
     └── integration_tests.rs    # Parser, theme, demo & Ratatui TestBackend rendering tests (all 6 tabs × 8 themes)

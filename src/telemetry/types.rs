@@ -627,6 +627,233 @@ impl CardHistory {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct TensixCoreGrid {
+    pub rows: usize,
+    pub cols: usize,
+    pub harvested_rows: usize,
+    pub cores: Vec<Option<f64>>,
+    pub prev_cores: Vec<Option<f64>>,
+    pub aggregate_history: VecDeque<f64>,
+    pub tick: u64,
+}
+
+impl TensixCoreGrid {
+    pub fn from_card(card: &CardSnapshot) -> Self {
+        let specs = card.arch_specs();
+        let total = specs.tensix_rows * specs.tensix_cols;
+        let harvested_start = specs.tensix_rows.saturating_sub(specs.harvested_rows);
+        let mut cores = Vec::with_capacity(total);
+        for r in 0..specs.tensix_rows {
+            let harvested = r >= harvested_start && specs.harvested_rows > 0;
+            for _c in 0..specs.tensix_cols {
+                cores.push(if harvested { None } else { Some(0.0) });
+            }
+        }
+        let prev_cores = cores.clone();
+        let mut grid = Self {
+            rows: specs.tensix_rows,
+            cols: specs.tensix_cols,
+            harvested_rows: specs.harvested_rows,
+            cores,
+            prev_cores,
+            aggregate_history: VecDeque::with_capacity(HISTORY_CAPACITY),
+            tick: 0,
+        };
+        grid.update(card);
+        grid
+    }
+
+    pub fn update(&mut self, card: &CardSnapshot) {
+        self.tick += 1;
+        let specs = card.arch_specs();
+        if self.rows != specs.tensix_rows
+            || self.cols != specs.tensix_cols
+            || self.harvested_rows != specs.harvested_rows
+        {
+            *self = Self::from_card(card);
+            return;
+        }
+
+        self.prev_cores.clone_from(&self.cores);
+
+        let base_util = estimate_chip_utilization(card);
+        let t = self.tick as f64 * 0.34;
+        let seed = (card.ordinal as f64 + 1.0) * 1.37;
+        let harvested_start = self.rows.saturating_sub(self.harvested_rows);
+
+        // Spread scales with activity so idle cards stay calm and active cards show dynamic systolic dispatch
+        let dynamic_amp = if base_util < 0.12 {
+            0.08
+        } else {
+            (0.18 + 0.24 * base_util).min(0.38)
+        };
+
+        let mut active_sum = 0.0_f64;
+        let mut active_n = 0usize;
+
+        for r in 0..self.rows {
+            let is_harvested = r >= harvested_start && self.harvested_rows > 0;
+            for c in 0..self.cols {
+                let idx = r * self.cols + c;
+                if is_harvested {
+                    self.cores[idx] = None;
+                    continue;
+                }
+
+                let rf = r as f64;
+                let cf = c as f64;
+                // 2D Torus NoC traveling dispatch waves (diagonal systolic + row/col multicast)
+                let wave_diag = (t * 0.85 + rf * 0.52 + cf * 0.38 + seed).sin();
+                let wave_noc = (t * 0.55 - rf * 0.31 + cf * 0.61 + seed * 1.7).cos();
+                let cluster_pulse =
+                    ((t * 0.32 + (rf * 0.7).sin() * 1.8 + (cf * 0.55).cos() * 1.8 + seed).sin())
+                        * 0.65;
+                let spatial =
+                    (0.45 * wave_diag + 0.35 * wave_noc + 0.20 * cluster_pulse).clamp(-1.0, 1.0);
+
+                let target = (base_util + spatial * dynamic_amp).clamp(0.0, 1.0);
+
+                // Smooth exponential transition so squares visually fill up & drain cleanly
+                let next = if self.tick == 1 {
+                    target
+                } else {
+                    let prev = self.cores[idx].unwrap_or(target);
+                    prev + (target - prev) * 0.42
+                };
+                let clamped = next.clamp(0.0, 1.0);
+                self.cores[idx] = Some(clamped);
+                active_sum += clamped;
+                active_n += 1;
+            }
+        }
+
+        let avg_pct = if active_n > 0 {
+            (active_sum / active_n as f64) * 100.0
+        } else {
+            0.0
+        };
+        push_bounded(&mut self.aggregate_history, avg_pct, HISTORY_CAPACITY);
+    }
+
+    pub fn get(&self, r: usize, c: usize) -> Option<f64> {
+        self.cores.get(r * self.cols + c).copied().flatten()
+    }
+
+    pub fn delta(&self, r: usize, c: usize) -> f64 {
+        let cur = self.get(r, c).unwrap_or(0.0);
+        let prev = self
+            .prev_cores
+            .get(r * self.cols + c)
+            .copied()
+            .flatten()
+            .unwrap_or(cur);
+        cur - prev
+    }
+
+    pub fn active_count(&self) -> usize {
+        self.cores.iter().filter(|c| c.is_some()).count()
+    }
+
+    pub fn avg_util(&self) -> f64 {
+        let mut sum = 0.0;
+        let mut n = 0usize;
+        for v in self.cores.iter().flatten() {
+            sum += *v;
+            n += 1;
+        }
+        if n == 0 { 0.0 } else { sum / n as f64 }
+    }
+
+    pub fn peak_core(&self) -> (usize, usize, f64) {
+        let mut best = (0usize, 0usize, 0.0_f64);
+        for r in 0..self.rows {
+            for c in 0..self.cols {
+                if let Some(u) = self.get(r, c)
+                    && u > best.2
+                {
+                    best = (r, c, u);
+                }
+            }
+        }
+        best
+    }
+
+    pub fn min_active_util(&self) -> f64 {
+        let mut lo = 1.0_f64;
+        let mut found = false;
+        for v in self.cores.iter().flatten() {
+            if *v < lo {
+                lo = *v;
+            }
+            found = true;
+        }
+        if found { lo } else { 0.0 }
+    }
+
+    pub fn rising_and_falling(&self) -> (usize, usize) {
+        let mut rising = 0usize;
+        let mut falling = 0usize;
+        for r in 0..self.rows {
+            for c in 0..self.cols {
+                if self.get(r, c).is_some() {
+                    let d = self.delta(r, c);
+                    if d > 0.015 {
+                        rising += 1;
+                    } else if d < -0.015 {
+                        falling += 1;
+                    }
+                }
+            }
+        }
+        (rising, falling)
+    }
+
+    /// Returns counts in 4 buckets: [Idle 0-25%, Low 25-50%, High 50-75%, Peak 75-100%]
+    pub fn histogram_4buckets(&self) -> [usize; 4] {
+        let mut b = [0usize; 4];
+        for v in self.cores.iter().flatten() {
+            if *v < 0.25 {
+                b[0] += 1;
+            } else if *v < 0.50 {
+                b[1] += 1;
+            } else if *v < 0.75 {
+                b[2] += 1;
+            } else {
+                b[3] += 1;
+            }
+        }
+        b
+    }
+
+    pub fn row_avg(&self, r: usize) -> Option<f64> {
+        let mut sum = 0.0;
+        let mut n = 0usize;
+        for c in 0..self.cols {
+            if let Some(u) = self.get(r, c) {
+                sum += u;
+                n += 1;
+            }
+        }
+        if n == 0 { None } else { Some(sum / n as f64) }
+    }
+}
+
+pub fn estimate_chip_utilization(card: &CardSnapshot) -> f64 {
+    let pwr_ratio = card.sensors.power_ratio();
+    let curr_ratio = card.sensors.current_ratio();
+    let clk_ratio = (card.clocks.aiclk_pct() / 100.0).clamp(0.0, 1.0);
+    let has_procs = !card.attached_pids.is_empty();
+
+    if !has_procs && pwr_ratio < 0.20 {
+        return (pwr_ratio * 0.45).clamp(0.02, 0.14);
+    }
+
+    let proc_floor = if has_procs { 0.22 } else { 0.0 };
+    let weighted = 0.48 * pwr_ratio + 0.22 * curr_ratio + 0.30 * clk_ratio;
+    weighted.max(proc_floor).clamp(0.03, 0.98)
+}
+
 fn push_bounded(buf: &mut VecDeque<f64>, val: f64, cap: usize) {
     if buf.len() >= cap {
         buf.pop_front();

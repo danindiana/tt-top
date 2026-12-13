@@ -7,7 +7,7 @@ use chrono::Local;
 
 use crate::telemetry::TelemetrySource;
 use crate::telemetry::types::{
-    CardHistory, CardSnapshot, EventEntry, EventSeverity, FleetSnapshot,
+    CardHistory, CardSnapshot, EventEntry, EventSeverity, FleetSnapshot, TensixCoreGrid,
 };
 use crate::theme::{Theme, ThemeId};
 
@@ -18,6 +18,7 @@ const MAX_EVENTS: usize = 300;
 pub enum ActiveTab {
     Overview,
     Telemetry,
+    Tensix,
     Silicon,
     Pcie,
     Processes,
@@ -25,9 +26,10 @@ pub enum ActiveTab {
 }
 
 impl ActiveTab {
-    pub const ALL: [ActiveTab; 6] = [
+    pub const ALL: [ActiveTab; 7] = [
         ActiveTab::Overview,
         ActiveTab::Telemetry,
+        ActiveTab::Tensix,
         ActiveTab::Silicon,
         ActiveTab::Pcie,
         ActiveTab::Processes,
@@ -42,10 +44,11 @@ impl ActiveTab {
         match self {
             Self::Overview => "1 Overview",
             Self::Telemetry => "2 Telemetry",
-            Self::Silicon => "3 Silicon & FW",
-            Self::Pcie => "4 PCIe & Bus",
-            Self::Processes => "5 Procs & KMD",
-            Self::Events => "6 Alerts & Log",
+            Self::Tensix => "3 Tensix",
+            Self::Silicon => "4 Silicon",
+            Self::Pcie => "5 PCIe",
+            Self::Processes => "6 Procs/KMD",
+            Self::Events => "7 Alerts",
         }
     }
 
@@ -69,6 +72,7 @@ pub struct App {
     pub source: TelemetrySource,
     pub snapshot: FleetSnapshot,
     pub histories: HashMap<u32, CardHistory>,
+    pub tensix_grids: HashMap<u32, TensixCoreGrid>,
     pub events: VecDeque<EventEntry>,
     pub active_tab: ActiveTab,
     pub modal: Modal,
@@ -78,6 +82,8 @@ pub struct App {
     pub kmd_scroll: usize,
     pub event_scroll: usize,
     pub compare_fleet: bool,
+    pub tensix_show_pct: bool,
+    pub tensix_compact: bool,
     pub paused: bool,
     pub poll_interval_ms: u64,
     pub tick_count: u64,
@@ -103,6 +109,7 @@ impl App {
             source,
             snapshot,
             histories: HashMap::new(),
+            tensix_grids: HashMap::new(),
             events: VecDeque::with_capacity(MAX_EVENTS),
             active_tab: ActiveTab::Overview,
             modal: Modal::None,
@@ -112,6 +119,8 @@ impl App {
             kmd_scroll: 0,
             event_scroll: 0,
             compare_fleet: false,
+            tensix_show_pct: false,
+            tensix_compact: false,
             paused: false,
             poll_interval_ms,
             tick_count: 0,
@@ -161,6 +170,11 @@ impl App {
         self.histories.get(&card.ordinal)
     }
 
+    pub fn selected_tensix_grid(&self) -> Option<&TensixCoreGrid> {
+        let card = self.selected_card()?;
+        self.tensix_grids.get(&card.ordinal)
+    }
+
     pub fn refresh(&mut self) {
         if self.paused {
             return;
@@ -197,6 +211,11 @@ impl App {
         let cards = self.snapshot.cards.clone();
         for card in &cards {
             self.histories.entry(card.ordinal).or_default().record(card);
+
+            self.tensix_grids
+                .entry(card.ordinal)
+                .and_modify(|g| g.update(card))
+                .or_insert_with(|| TensixCoreGrid::from_card(card));
 
             // Detect PCIe link degradation once per card
             if card.pcie.link_degraded && self.warned_degraded_cards.insert(card.ordinal) {
@@ -423,6 +442,7 @@ impl App {
         for hist in self.histories.values_mut() {
             hist.reset();
         }
+        self.tensix_grids.clear();
         self.ingest_snapshot();
         self.set_toast("Cleared telemetry history & min/max stats");
         self.push_event(

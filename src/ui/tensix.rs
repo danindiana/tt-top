@@ -1,0 +1,552 @@
+use ratatui::Frame;
+use ratatui::layout::{Constraint, Direction, Layout, Rect};
+use ratatui::style::{Color, Modifier, Style};
+use ratatui::text::{Line, Span};
+use ratatui::widgets::{Gauge, Paragraph, Sparkline};
+
+use crate::app::App;
+use crate::telemetry::types::{CardSnapshot, TensixCoreGrid};
+use crate::theme::Theme;
+use crate::ui::panel_block;
+
+const EIGHTHS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+
+pub fn render(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
+    let Some(card) = app.selected_card() else {
+        frame.render_widget(
+            Paragraph::new("No Tenstorrent cards detected (run with --demo to preview).")
+                .block(panel_block("Tensix Core Utilization Matrix", theme, true)),
+            area,
+        );
+        return;
+    };
+
+    let Some(grid) = app.selected_tensix_grid() else {
+        return;
+    };
+
+    let cols = Layout::default()
+        .direction(Direction::Horizontal)
+        .constraints([Constraint::Percentage(68), Constraint::Percentage(32)])
+        .split(area);
+
+    render_core_matrix(frame, cols[0], card, grid, app, theme);
+
+    let side = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([
+            Constraint::Length(10), // Summary & rising/draining stats
+            Constraint::Length(8),  // 4-bucket distribution histogram
+            Constraint::Min(8),     // Aggregate sparkline + row averages
+        ])
+        .split(cols[1]);
+
+    render_summary_panel(frame, side[0], card, grid, theme);
+    render_histogram_panel(frame, side[1], grid, theme);
+    render_history_and_rows(frame, side[2], grid, theme);
+}
+
+fn render_core_matrix(
+    frame: &mut Frame,
+    area: Rect,
+    card: &CardSnapshot,
+    grid: &TensixCoreGrid,
+    app: &App,
+    theme: &Theme,
+) {
+    let specs = card.arch_specs();
+    let mode_tag = if app.snapshot.demo_mode {
+        "Simulated Per-Core Dispatch"
+    } else {
+        "Live Power/TDC/AICLK Telemetry"
+    };
+    let tile_label = if app.tensix_compact {
+        "Compact"
+    } else if app.tensix_show_pct {
+        "Square+%"
+    } else {
+        "Square 16-lvl"
+    };
+
+    let block = panel_block(
+        format!(
+            "TT{} {} ({}) — {} Tensix Core Squares [{} │ v: % │ g: size] — {}",
+            card.ordinal,
+            card.card_type,
+            card.arch.as_str(),
+            specs.active_tensix_cores,
+            tile_label,
+            mode_tag
+        ),
+        theme,
+        true,
+    );
+    let inner = block.inner(area);
+    frame.render_widget(block, area);
+
+    if inner.width < 20 || inner.height < 6 {
+        return;
+    }
+
+    // Decide square tile dimensions dynamically so every Tensix core fits crisply without clipping
+    let rows_needed_spaced = grid.rows * 3 + 4;
+    let rows_needed_tight = grid.rows * 2 + 4;
+    let cols_needed_wide = 6 + grid.cols * 5;
+    let cols_needed_med = 6 + grid.cols * 4;
+
+    let use_compact = app.tensix_compact
+        || (inner.height as usize) < rows_needed_tight
+        || (inner.width as usize) < cols_needed_med;
+
+    let mut lines: Vec<Line> = Vec::new();
+
+    if use_compact {
+        // Compact mode: 2-wide x 1-tall squares with 8-level vertical fill (▁..█)
+        let mut hdr = vec![Span::styled("      ", theme.muted_style())];
+        for c in 0..grid.cols {
+            hdr.push(Span::styled(format!("X{c:02} "), theme.muted_style()));
+        }
+        lines.push(Line::from(hdr));
+
+        for r in 0..grid.rows {
+            let mut spans = vec![Span::styled(
+                format!(" Y{r:02}  "),
+                Style::default()
+                    .fg(theme.text_muted)
+                    .add_modifier(Modifier::BOLD),
+            )];
+            for c in 0..grid.cols {
+                match grid.get(r, c) {
+                    None => {
+                        spans.push(Span::styled(
+                            "░░",
+                            Style::default().fg(theme.die_harvested).bg(theme.gauge_bg),
+                        ));
+                    }
+                    Some(u) => {
+                        let color = core_util_color(u, theme);
+                        let glyph = compact_fill_glyph(u);
+                        spans.push(Span::styled(
+                            glyph,
+                            Style::default().fg(color).bg(theme.gauge_bg),
+                        ));
+                    }
+                }
+                spans.push(Span::raw("  "));
+            }
+            if let Some(ravg) = grid.row_avg(r) {
+                spans.push(Span::styled(
+                    format!("{:>3.0}%", ravg * 100.0),
+                    theme.muted_style(),
+                ));
+            } else {
+                spans.push(Span::styled(
+                    "HRV",
+                    Style::default().fg(theme.die_harvested),
+                ));
+            }
+            lines.push(Line::from(spans));
+        }
+    } else {
+        // Full Geometric Square mode: 4-wide x 2-tall (or 3-wide x 2-tall if tighter) with 16 smooth fill levels!
+        let tile_w: usize = if (inner.width as usize) >= cols_needed_wide {
+            4
+        } else {
+            3
+        };
+        let add_row_gap = (inner.height as usize) >= rows_needed_spaced;
+
+        // Column coordinate header
+        let mut hdr = vec![Span::styled("      ", theme.muted_style())];
+        for c in 0..grid.cols {
+            let col_lbl = if tile_w == 4 {
+                format!(" X{c:02} ")
+            } else {
+                format!("X{c:02} ")
+            };
+            hdr.push(Span::styled(col_lbl, theme.muted_style()));
+        }
+        lines.push(Line::from(hdr));
+
+        for r in 0..grid.rows {
+            let mut top_spans = vec![Span::styled(
+                format!(" Y{r:02}  "),
+                Style::default()
+                    .fg(theme.text_muted)
+                    .add_modifier(Modifier::BOLD),
+            )];
+            let mut bot_spans = vec![Span::styled("      ", theme.muted_style())];
+
+            for c in 0..grid.cols {
+                match grid.get(r, c) {
+                    None => {
+                        let fill = "░".repeat(tile_w);
+                        let st = Style::default().fg(theme.die_harvested).bg(theme.gauge_bg);
+                        top_spans.push(Span::styled(fill.clone(), st));
+                        bot_spans.push(Span::styled(fill, st));
+                    }
+                    Some(u) => {
+                        let color = core_util_color(u, theme);
+                        let (top_str, bot_str, bot_style) =
+                            square_fill_rows(u, tile_w, app.tensix_show_pct, color, theme);
+                        top_spans.push(Span::styled(
+                            top_str,
+                            Style::default().fg(color).bg(theme.gauge_bg),
+                        ));
+                        bot_spans.push(Span::styled(bot_str, bot_style));
+                    }
+                }
+                top_spans.push(Span::raw(" "));
+                bot_spans.push(Span::raw(" "));
+            }
+
+            // Right-edge row utilization readout
+            if let Some(ravg) = grid.row_avg(r) {
+                top_spans.push(Span::styled(
+                    format!("{:>3.0}%", ravg * 100.0),
+                    Style::default()
+                        .fg(core_util_color(ravg, theme))
+                        .add_modifier(Modifier::BOLD),
+                ));
+            } else {
+                top_spans.push(Span::styled(
+                    "HRV",
+                    Style::default().fg(theme.die_harvested),
+                ));
+            }
+
+            lines.push(Line::from(top_spans));
+            lines.push(Line::from(bot_spans));
+            if add_row_gap && r + 1 < grid.rows {
+                lines.push(Line::from(""));
+            }
+        }
+    }
+
+    // Legend footer inside matrix panel
+    lines.push(Line::from(""));
+    lines.push(Line::from(vec![
+        Span::styled(" Fill: ", theme.muted_style()),
+        Span::styled(
+            "··",
+            Style::default().fg(theme.text_muted).bg(theme.gauge_bg),
+        ),
+        Span::styled(" 0%  ", theme.muted_style()),
+        Span::styled("▄▄", Style::default().fg(theme.info).bg(theme.gauge_bg)),
+        Span::styled(" 25%  ", theme.muted_style()),
+        Span::styled("██", Style::default().fg(theme.ok).bg(theme.gauge_bg)),
+        Span::styled(" 50%  ", theme.muted_style()),
+        Span::styled("██", Style::default().fg(theme.warn).bg(theme.gauge_bg)),
+        Span::styled(" 75%  ", theme.muted_style()),
+        Span::styled("██", Style::default().fg(theme.crit).bg(theme.gauge_bg)),
+        Span::styled(" 95%+  ", theme.muted_style()),
+        Span::styled(
+            "░░",
+            Style::default().fg(theme.die_harvested).bg(theme.gauge_bg),
+        ),
+        Span::styled(" Harvested", theme.muted_style()),
+    ]));
+
+    frame.render_widget(Paragraph::new(lines), inner);
+}
+
+fn render_summary_panel(
+    frame: &mut Frame,
+    area: Rect,
+    card: &CardSnapshot,
+    grid: &TensixCoreGrid,
+    theme: &Theme,
+) {
+    let block = panel_block(format!("TT{} Tensix Aggregate", card.ordinal), theme, false);
+    let inner = block.inner(area);
+    frame.render_widget(block, area);
+
+    let chunks = Layout::default()
+        .direction(Direction::Vertical)
+        .margin(1)
+        .constraints([
+            Constraint::Length(1), // Gauge
+            Constraint::Length(1),
+            Constraint::Length(1), // Peak / Min
+            Constraint::Length(1), // Rising / Draining
+            Constraint::Length(1), // Cores / SRAM
+            Constraint::Min(1),    // Driving sensors
+        ])
+        .split(inner);
+
+    let avg = grid.avg_util();
+    let gauge = Gauge::default()
+        .gauge_style(
+            Style::default()
+                .fg(core_util_color(avg, theme))
+                .bg(theme.gauge_bg),
+        )
+        .ratio(avg.clamp(0.0, 1.0))
+        .label(Span::styled(
+            format!("Mean Util: {:.1}%", avg * 100.0),
+            Style::default().fg(theme.text).add_modifier(Modifier::BOLD),
+        ));
+    frame.render_widget(gauge, chunks[0]);
+
+    let (pr, pc, peak) = grid.peak_core();
+    let min_u = grid.min_active_util();
+    frame.render_widget(
+        Paragraph::new(Line::from(vec![
+            Span::styled("Peak: ", theme.muted_style()),
+            Span::styled(
+                format!("{:.0}% @ (X{pc:02},Y{pr:02})", peak * 100.0),
+                Style::default()
+                    .fg(core_util_color(peak, theme))
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(" │ Min: ", theme.muted_style()),
+            Span::styled(
+                format!("{:.0}%", min_u * 100.0),
+                Style::default().fg(theme.text),
+            ),
+        ])),
+        chunks[2],
+    );
+
+    let (rising, falling) = grid.rising_and_falling();
+    let steady = grid.active_count().saturating_sub(rising + falling);
+    frame.render_widget(
+        Paragraph::new(Line::from(vec![
+            Span::styled(
+                format!("▲ {rising} rising"),
+                Style::default().fg(theme.ok).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(" │ ", theme.muted_style()),
+            Span::styled(
+                format!("▼ {falling} draining"),
+                Style::default().fg(theme.accent_alt),
+            ),
+            Span::styled(format!(" │ ● {steady}"), theme.muted_style()),
+        ])),
+        chunks[3],
+    );
+
+    let specs = card.arch_specs();
+    frame.render_widget(
+        Paragraph::new(Line::from(vec![
+            Span::styled("Active: ", theme.muted_style()),
+            Span::styled(
+                format!("{}/{} cores", grid.active_count(), grid.rows * grid.cols),
+                Style::default()
+                    .fg(theme.accent)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(
+                format!(" │ {:.0} MiB L1", specs.total_sram_mb()),
+                Style::default().fg(theme.text),
+            ),
+        ])),
+        chunks[4],
+    );
+
+    let pwr = card
+        .sensors
+        .power_w
+        .map(|w| format!("{w:.1}W"))
+        .unwrap_or_else(|| "N/A".into());
+    let clk = card
+        .clocks
+        .aiclk_mhz
+        .map(|m| format!("{m}MHz"))
+        .unwrap_or_else(|| "N/A".into());
+    frame.render_widget(
+        Paragraph::new(Line::from(vec![
+            Span::styled("Drive: ", theme.muted_style()),
+            Span::styled(
+                format!("{pwr} │ {clk}"),
+                Style::default().fg(theme.accent_alt),
+            ),
+        ])),
+        chunks[5],
+    );
+}
+
+fn render_histogram_panel(frame: &mut Frame, area: Rect, grid: &TensixCoreGrid, theme: &Theme) {
+    let block = panel_block("Core Load Distribution", theme, false);
+    let inner = block.inner(area);
+    frame.render_widget(block, area);
+
+    let buckets = grid.histogram_4buckets();
+    let total = grid.active_count().max(1) as f64;
+
+    let rows = Layout::default()
+        .direction(Direction::Vertical)
+        .margin(1)
+        .constraints([
+            Constraint::Length(1),
+            Constraint::Length(1),
+            Constraint::Length(1),
+            Constraint::Length(1),
+        ])
+        .split(inner);
+
+    let specs = [
+        ("75-100%", buckets[3], theme.crit),
+        ("50-75% ", buckets[2], theme.warn),
+        ("25-50% ", buckets[1], theme.ok),
+        (" 0-25% ", buckets[0], theme.info),
+    ];
+
+    for (idx, (label, count, color)) in specs.into_iter().enumerate() {
+        let ratio = (count as f64 / total).clamp(0.0, 1.0);
+        let split = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([Constraint::Length(8), Constraint::Min(8)])
+            .split(rows[idx]);
+        frame.render_widget(
+            Paragraph::new(Span::styled(label, theme.muted_style())),
+            split[0],
+        );
+        let g = Gauge::default()
+            .gauge_style(Style::default().fg(color).bg(theme.gauge_bg))
+            .ratio(ratio)
+            .label(Span::styled(
+                format!("{count} ({:.0}%)", ratio * 100.0),
+                Style::default().fg(theme.text),
+            ));
+        frame.render_widget(g, split[1]);
+    }
+}
+
+fn render_history_and_rows(frame: &mut Frame, area: Rect, grid: &TensixCoreGrid, theme: &Theme) {
+    let split = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Length(6), Constraint::Min(6)])
+        .split(area);
+
+    let data: Vec<u64> = grid
+        .aggregate_history
+        .iter()
+        .map(|&v| v.clamp(0.0, 100.0).round() as u64)
+        .collect();
+    let spark = Sparkline::default()
+        .block(panel_block(
+            "Fleet Array Utilization Trend (%)",
+            theme,
+            false,
+        ))
+        .data(&data)
+        .max(100)
+        .style(Style::default().fg(theme.accent));
+    frame.render_widget(spark, split[0]);
+
+    // Compact per-row horizontal bar breakdown
+    let block = panel_block("Per-Row Mean Activity (NoC Y)", theme, false);
+    let inner = block.inner(split[1]);
+    frame.render_widget(block, split[1]);
+
+    let bar_width = inner.width.saturating_sub(12) as usize;
+    let mut lines = Vec::new();
+    for r in 0..grid.rows {
+        match grid.row_avg(r) {
+            None => {
+                lines.push(Line::from(vec![
+                    Span::styled(format!("Y{r:02} "), theme.muted_style()),
+                    Span::styled("harvested", Style::default().fg(theme.die_harvested)),
+                ]));
+            }
+            Some(avg) => {
+                let filled = ((avg * bar_width as f64).round() as usize).min(bar_width);
+                let empty = bar_width.saturating_sub(filled);
+                let color = core_util_color(avg, theme);
+                lines.push(Line::from(vec![
+                    Span::styled(format!("Y{r:02} "), theme.muted_style()),
+                    Span::styled("█".repeat(filled), Style::default().fg(color)),
+                    Span::styled("░".repeat(empty), Style::default().fg(theme.gauge_bg)),
+                    Span::styled(
+                        format!(" {:>3.0}%", avg * 100.0),
+                        Style::default().fg(color),
+                    ),
+                ]));
+            }
+        }
+    }
+    frame.render_widget(Paragraph::new(lines), inner);
+}
+
+/// Maps 0.0..=1.0 utilization into 16 smooth bottom-to-top fill levels for a 2-row square tile.
+pub fn square_fill_rows(
+    util: f64,
+    tile_w: usize,
+    show_pct: bool,
+    color: Color,
+    theme: &Theme,
+) -> (String, String, Style) {
+    let clamped = util.clamp(0.0, 1.0);
+    let level = (clamped * 16.0).round() as usize;
+
+    let (top_str, bot_fill) = if level == 0 {
+        (" ".repeat(tile_w), "·".repeat(tile_w))
+    } else if level <= 8 {
+        let ch = EIGHTHS[level - 1];
+        (
+            " ".repeat(tile_w),
+            std::iter::repeat_n(ch, tile_w).collect(),
+        )
+    } else {
+        let top_ch = EIGHTHS[(level - 9).min(7)];
+        (
+            std::iter::repeat_n(top_ch, tile_w).collect(),
+            "█".repeat(tile_w),
+        )
+    };
+
+    if show_pct {
+        let pct = (clamped * 100.0).round() as u32;
+        let lbl = if tile_w >= 4 {
+            if pct >= 100 {
+                "100%".to_string()
+            } else {
+                format!("{pct:>3}%")
+            }
+        } else {
+            format!("{:>3}", pct.min(99))
+        };
+        let style = if level >= 6 {
+            Style::default()
+                .fg(theme.bg)
+                .bg(color)
+                .add_modifier(Modifier::BOLD)
+        } else {
+            Style::default()
+                .fg(color)
+                .bg(theme.gauge_bg)
+                .add_modifier(Modifier::BOLD)
+        };
+        (top_str, lbl, style)
+    } else {
+        let style = if level == 0 {
+            Style::default().fg(theme.text_muted).bg(theme.gauge_bg)
+        } else {
+            Style::default().fg(color).bg(theme.gauge_bg)
+        };
+        (top_str, bot_fill, style)
+    }
+}
+
+pub fn compact_fill_glyph(util: f64) -> String {
+    let level = (util.clamp(0.0, 1.0) * 8.0).round() as usize;
+    if level == 0 {
+        "··".to_string()
+    } else {
+        let ch = EIGHTHS[(level - 1).min(7)];
+        format!("{ch}{ch}")
+    }
+}
+
+fn core_util_color(util: f64, theme: &Theme) -> Color {
+    if util >= 0.82 {
+        theme.die_hot
+    } else if util >= 0.58 {
+        theme.die_warm
+    } else if util >= 0.25 {
+        theme.die_active
+    } else {
+        theme.info
+    }
+}

@@ -5,6 +5,7 @@ pub mod pcie;
 pub mod processes;
 pub mod silicon;
 pub mod telemetry;
+pub mod tensix;
 
 use ratatui::Frame;
 use ratatui::layout::{Alignment, Constraint, Direction, Layout, Rect};
@@ -39,6 +40,7 @@ pub fn render(frame: &mut Frame, app: &App) {
     match app.active_tab {
         ActiveTab::Overview => overview::render(frame, root[2], app, &theme),
         ActiveTab::Telemetry => telemetry::render(frame, root[2], app, &theme),
+        ActiveTab::Tensix => tensix::render(frame, root[2], app, &theme),
         ActiveTab::Silicon => silicon::render(frame, root[2], app, &theme),
         ActiveTab::Pcie => pcie::render(frame, root[2], app, &theme),
         ActiveTab::Processes => processes::render(frame, root[2], app, &theme),
@@ -224,7 +226,7 @@ fn render_tabs(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
                 .border_type(BorderType::Rounded)
                 .border_style(theme.border_style(false))
                 .title(Span::styled(
-                    " Views [1-6 / Tab] ",
+                    " Views [1-7 / Tab] ",
                     Style::default()
                         .fg(theme.title)
                         .add_modifier(Modifier::BOLD),
@@ -281,8 +283,12 @@ fn render_footer(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     };
 
     let mut spans = Vec::new();
-    spans.extend(key("1-6/Tab", "View"));
+    spans.extend(key("1-7/Tab", "View"));
     spans.extend(key("↑↓/jk", "Card"));
+    if app.active_tab == ActiveTab::Tensix {
+        spans.extend(key("v", "% Overlay"));
+        spans.extend(key("g", "Tile Size"));
+    }
     spans.extend(key("t/c", "Theme"));
     spans.extend(key("Space", "Pause"));
     spans.extend(key("+/-", "Rate"));

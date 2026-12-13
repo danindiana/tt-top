@@ -115,8 +115,8 @@ pub fn render_help(frame: &mut Frame, area: Rect, theme: &Theme) {
                 .add_modifier(Modifier::BOLD),
         )),
         key(
-            "1 .. 6",
-            "Jump directly to Overview / Telemetry / Silicon / PCIe / Procs / Alerts",
+            "1 .. 7",
+            "Jump to Overview / Telemetry / Tensix / Silicon / PCIe / Procs / Alerts",
         ),
         key("Tab / Shift+Tab", "Cycle forward / backward through views"),
         key(
@@ -126,7 +126,7 @@ pub fn render_help(frame: &mut Frame, area: Rect, theme: &Theme) {
         key("← / → or h / l", "Select previous / next Tenstorrent card"),
         key(
             "PgUp / PgDn",
-            "Scroll tt-kmd kernel parameters table in Tab 5",
+            "Scroll tt-kmd kernel parameters table in Tab 6",
         ),
         Line::from(""),
         Line::from(Span::styled(
@@ -154,6 +154,10 @@ pub fn render_help(frame: &mut Frame, area: Rect, theme: &Theme) {
         key(
             "a",
             "Toggle Fleet Overlay vs Single Card charts in Tab 2 (Telemetry)",
+        ),
+        key(
+            "v / g",
+            "Toggle % labels / Compact vs Full filling squares in Tab 3 (Tensix)",
         ),
         key(
             "+ / -",

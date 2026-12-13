@@ -10,6 +10,7 @@ use tt_top::telemetry::sysfs::{
 use tt_top::telemetry::types::{SiliconArch, pcie_speed_to_gen_and_gbs_per_lane};
 use tt_top::theme::ThemeId;
 use tt_top::ui;
+use tt_top::ui::tensix::{compact_fill_glyph, square_fill_rows};
 
 #[test]
 fn test_parse_tenstorrent_ordinal() {
@@ -147,6 +148,23 @@ fn test_render_all_tabs_all_themes_and_modals() {
         }
     }
 
+    // Test Tensix tab modes (Pure 16-level fill, % overlay, compact)
+    app.active_tab = ActiveTab::Tensix;
+    for (show_pct, compact) in [(false, false), (true, false), (false, true)] {
+        app.tensix_show_pct = show_pct;
+        app.tensix_compact = compact;
+        terminal.draw(|f| ui::render(f, &app)).unwrap();
+        let rendered: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(rendered.contains("Tensix Core Squares"));
+        assert!(rendered.contains("Core Load Distribution"));
+    }
+
     // Test Fleet Overlay mode in Telemetry tab
     app.active_tab = ActiveTab::Telemetry;
     app.compare_fleet = true;
@@ -178,4 +196,49 @@ fn test_render_all_tabs_all_themes_and_modals() {
         .map(|c| c.symbol())
         .collect();
     assert!(help_content.contains("TT-TOP Keybindings"));
+}
+
+#[test]
+fn test_tensix_core_squares_fill_levels_and_grid_dynamics() {
+    let theme = ThemeId::Tenstorrent.palette();
+
+    // 0% -> empty top, dotted bottom recess
+    let (top0, bot0, _) = square_fill_rows(0.0, 4, false, theme.die_active, &theme);
+    assert_eq!(top0, "    ");
+    assert_eq!(bot0, "····");
+
+    // 50% -> empty top, solid full bottom half
+    let (top50, bot50, _) = square_fill_rows(0.50, 4, false, theme.die_active, &theme);
+    assert_eq!(top50, "    ");
+    assert_eq!(bot50, "████");
+
+    // 100% -> solid full square (both halves filled)
+    let (top100, bot100, _) = square_fill_rows(1.0, 4, false, theme.die_active, &theme);
+    assert_eq!(top100, "████");
+    assert_eq!(bot100, "████");
+
+    // % overlay mode displays numeric readout
+    let (_, bot_pct, _) = square_fill_rows(0.78, 4, true, theme.die_warm, &theme);
+    assert_eq!(bot_pct, " 78%");
+
+    // Compact glyph levels
+    assert_eq!(compact_fill_glyph(0.0), "··");
+    assert_eq!(compact_fill_glyph(1.0), "██");
+
+    // Verify grid respects e150 (120 active) vs e75 (96 active + 24 harvested) and updates over time
+    let source = TelemetrySource::new(true);
+    let mut app = App::new(source, ThemeId::Tenstorrent, 500, 0);
+    let grid0_initial = app.tensix_grids.get(&0).unwrap().cores.clone();
+    assert_eq!(app.tensix_grids.get(&0).unwrap().active_count(), 120);
+    assert_eq!(app.tensix_grids.get(&1).unwrap().active_count(), 96);
+
+    for _ in 0..8 {
+        app.refresh();
+    }
+    let grid0_after = app.tensix_grids.get(&0).unwrap();
+    assert_ne!(grid0_initial, grid0_after.cores);
+    let (rising, falling) = grid0_after.rising_and_falling();
+    assert!(rising + falling > 0);
+    let buckets = grid0_after.histogram_4buckets();
+    assert_eq!(buckets.iter().sum::<usize>(), 120);
 }

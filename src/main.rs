@@ -171,6 +171,22 @@ fn handle_key(app: &mut App, key: KeyEvent) {
                 "Telemetry charts: Single Card mode"
             });
         }
+        KeyCode::Char('v') => {
+            app.tensix_show_pct = !app.tensix_show_pct;
+            app.set_toast(if app.tensix_show_pct {
+                "Tensix squares: % numeric overlay ON"
+            } else {
+                "Tensix squares: pure 16-level fill mode"
+            });
+        }
+        KeyCode::Char('g') => {
+            app.tensix_compact = !app.tensix_compact;
+            app.set_toast(if app.tensix_compact {
+                "Tensix grid: Compact 2×1 squares"
+            } else {
+                "Tensix grid: Full 4×2 geometric squares"
+            });
+        }
         KeyCode::Char('s') => match app.export_snapshot() {
             Ok(_) => {}
             Err(err) => app.set_toast(format!("Snapshot export failed: {err}")),
@@ -179,10 +195,11 @@ fn handle_key(app: &mut App, key: KeyEvent) {
         KeyCode::Char('-') | KeyCode::Char('_') => app.slower_poll(),
         KeyCode::Char('1') => app.active_tab = ActiveTab::Overview,
         KeyCode::Char('2') => app.active_tab = ActiveTab::Telemetry,
-        KeyCode::Char('3') => app.active_tab = ActiveTab::Silicon,
-        KeyCode::Char('4') => app.active_tab = ActiveTab::Pcie,
-        KeyCode::Char('5') => app.active_tab = ActiveTab::Processes,
-        KeyCode::Char('6') => app.active_tab = ActiveTab::Events,
+        KeyCode::Char('3') => app.active_tab = ActiveTab::Tensix,
+        KeyCode::Char('4') => app.active_tab = ActiveTab::Silicon,
+        KeyCode::Char('5') => app.active_tab = ActiveTab::Pcie,
+        KeyCode::Char('6') => app.active_tab = ActiveTab::Processes,
+        KeyCode::Char('7') => app.active_tab = ActiveTab::Events,
         KeyCode::Tab => app.active_tab = app.active_tab.next(),
         KeyCode::BackTab => app.active_tab = app.active_tab.prev(),
         KeyCode::Left | KeyCode::Char('h') => app.prev_card(),
