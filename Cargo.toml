@@ -1,6 +1,6 @@
 [package]
 name = "tt-top"
-version = "0.2.1"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.88"
 authors = ["danindiana"]
@@ -21,6 +21,7 @@ anyhow = "1.0"
 chrono = { version = "0.4", features = ["serde"] }
 clap = { version = "4.5", features = ["derive"] }
 crossterm = "0.29"
+libc = "0.2"
 ratatui = { version = "0.30.2", features = ["crossterm_0_29"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"

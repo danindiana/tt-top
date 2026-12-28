@@ -11,12 +11,21 @@ use tt_top::cli::format_once_report;
 use tt_top::config::UserConfig;
 use tt_top::prometheus::render_prometheus_metrics;
 use tt_top::telemetry::TelemetrySource;
+use tt_top::telemetry::bar0::{
+    ARC_TELEM_OFF_AICLK, ARC_TELEM_OFF_ASIC_TEMP, ARC_TELEM_OFF_POWER_W, ARC2_DAMNED_MAGIC,
+    is_valid_csm_telem_addr, parse_arc0_csm_telem_words, parse_arc2_shared_block,
+};
+use tt_top::telemetry::firmware::{
+    inspect_damned_fw_dir, parse_damned_fw_abi_version, parse_proc_locks,
+};
 use tt_top::telemetry::sysfs::{
-    parse_aer_counters, parse_pci_resource_bars, parse_proc_net_tcp, parse_tenstorrent_ordinal,
-    sanitize_display,
+    classify_runtime_stack, detect_kmd_active_overrides, parse_aer_counters,
+    parse_pci_resource_bars, parse_proc_net_tcp, parse_tenstorrent_ordinal, sanitize_display,
 };
 use tt_top::telemetry::types::{
-    MetricStats, SensorTelemetry, SiliconArch, pcie_speed_to_gen_and_gbs_per_lane, safe_unit_ratio,
+    Arc2ProbeStatus, MetricStats, RuntimeStack, SensorTelemetry, SiliconArch, SimplexBoardProfile,
+    SimplexVetoFlags, TensixCoreGrid, arc2_eval_simplex_step, arc2_q12_4_to_mc,
+    decode_grayskull_harvesting_mask, pcie_speed_to_gen_and_gbs_per_lane, safe_unit_ratio,
 };
 use tt_top::theme::ThemeId;
 use tt_top::ui;
@@ -643,5 +652,314 @@ fn test_adversarial_prometheus_strict_grouping_and_http_methods_and_config_sanit
         let mut out = String::new();
         s.read_to_string(&mut out).unwrap();
         assert!(out.contains(expected), "req `{req}` got `{out}`");
+    }
+
+    assert!(body.contains("tt_active_tensix_cores"));
+    assert!(body.contains("tt_active_rv32_cores"));
+    assert!(body.contains("tt_simplex_veto_flags"));
+    assert!(body.contains("tt_arc2_supervisor_active"));
+    assert!(body.contains("tt_arc2_heartbeat_total"));
+}
+
+#[test]
+fn test_grayskull_harvesting_fuse_decoding_exhaustive() {
+    // e150: 0 harvested rows -> 120 active tiles, 600 RV32 cores
+    let h0 = decode_grayskull_harvesting_mask(0x0000_0000);
+    assert_eq!(h0.active_tiles, 120);
+    assert_eq!(h0.active_rv32_cores, 600);
+    assert!(h0.harvested_noc_y.is_empty());
+    assert_eq!(h0.harvested_row_flags, [false; 10]);
+
+    // Live e75 fuse 0x300: fuse bits 8 & 9 -> NoC Y=1 & Y=11 harvested -> 96 active tiles, 480 RV32
+    let h_e75 = decode_grayskull_harvesting_mask(0x0000_0300);
+    assert_eq!(h_e75.active_tiles, 96);
+    assert_eq!(h_e75.active_rv32_cores, 480);
+    assert_eq!(h_e75.harvested_noc_y, vec![1, 11]);
+    assert!(h_e75.harvested_row_flags[0]); // Y=1
+    assert!(h_e75.harvested_row_flags[9]); // Y=11
+    assert!(!h_e75.harvested_row_flags[1]); // Y=2
+
+    // Upper-bit mirroring: bit 10 maps to fuse bit 0 -> NoC Y=5 (index 4)
+    let h_hi = decode_grayskull_harvesting_mask(1u32 << 10);
+    assert_eq!(h_hi.harvested_noc_y, vec![5]);
+    assert_eq!(h_hi.active_tiles, 108);
+    assert!(h_hi.harvested_row_flags[4]);
+
+    // Adversarial all-rows-harvested mask (0x3FF -> 0 active tiles)
+    let h_all = decode_grayskull_harvesting_mask(0x0000_03FF);
+    assert_eq!(h_all.active_tiles, 0);
+    assert_eq!(h_all.active_rv32_cores, 0);
+    assert_eq!(h_all.harvested_noc_y.len(), 10);
+}
+
+#[test]
+fn test_arc2_q12_4_and_simplex_hysteresis_exact() {
+    // Exact Q12.4 (62.5 mC/LSB) conversion & overflow safety
+    assert_eq!(arc2_q12_4_to_mc(0), 0);
+    assert_eq!(arc2_q12_4_to_mc(1), 62);
+    assert_eq!(arc2_q12_4_to_mc(16), 1_000);
+    assert_eq!(arc2_q12_4_to_mc(400), 25_000); // 25.000 C
+    assert_eq!(arc2_q12_4_to_mc(0xFFFF), 4_095_937);
+    assert_eq!(arc2_q12_4_to_mc(u32::MAX), 4_095_937);
+
+    // Passive e75 Simplex profile: 68 C warn, 74 C crit, 50 W cap (2 C / 3 W hysteresis)
+    let mut flags = arc2_eval_simplex_step(67 * 16 + 15, 49, 68, 74, 50, 0);
+    assert_eq!(flags, SimplexVetoFlags::NONE);
+
+    // Cross warn threshold (68 C)
+    flags = arc2_eval_simplex_step(68 * 16, 49, 68, 74, 50, flags);
+    assert_eq!(flags, SimplexVetoFlags::THERMAL_WARN);
+
+    // Drop to 67 C -> stays latched inside 2 C hysteresis band!
+    flags = arc2_eval_simplex_step(67 * 16, 49, 68, 74, 50, flags);
+    assert_eq!(flags, SimplexVetoFlags::THERMAL_WARN);
+
+    // Drop to 66 C (limit - 2 C) -> clears!
+    flags = arc2_eval_simplex_step(66 * 16, 49, 68, 74, 50, flags);
+    assert_eq!(flags, SimplexVetoFlags::NONE);
+
+    // Cross crit (74 C) + power cap (50 W)
+    flags = arc2_eval_simplex_step(74 * 16, 50, 68, 74, 50, flags);
+    assert_eq!(
+        flags,
+        SimplexVetoFlags::THERMAL_WARN
+            | SimplexVetoFlags::THERMAL_CRIT
+            | SimplexVetoFlags::POWER_CAP
+    );
+
+    // Drop to 72 C / 48 W -> crit clears, warn + power_cap stay latched (48 > 50 - 3)
+    flags = arc2_eval_simplex_step(72 * 16, 48, 68, 74, 50, flags);
+    assert_eq!(
+        flags,
+        SimplexVetoFlags::THERMAL_WARN | SimplexVetoFlags::POWER_CAP
+    );
+
+    // Drop to 65 C / 47 W -> all cleared!
+    flags = arc2_eval_simplex_step(65 * 16, 47, 68, 74, 50, flags);
+    assert_eq!(flags, SimplexVetoFlags::NONE);
+
+    // Zero limits must never underflow
+    let z = arc2_eval_simplex_step(0, 0, 0, 0, 0, 0x0F);
+    assert_eq!(
+        z,
+        SimplexVetoFlags::THERMAL_WARN
+            | SimplexVetoFlags::THERMAL_CRIT
+            | SimplexVetoFlags::POWER_CAP
+    );
+}
+
+#[test]
+fn test_bar0_arc2_and_arc0_csm_parsing_adversarial() {
+    // Link-down 0xFFFFFFFF readback
+    let dead = parse_arc2_shared_block(&[0xFFFF_FFFF; 16]);
+    assert_eq!(dead.probe_status, Arc2ProbeStatus::ReadError);
+    assert!(!dead.active);
+
+    // Unused/zeroed CSM block
+    let standby = parse_arc2_shared_block(&[0u32; 16]);
+    assert_eq!(standby.probe_status, Arc2ProbeStatus::StandbyUnused);
+    assert!(!standby.active);
+
+    // Valid ARC2 e75 active block
+    let mut words = [0u32; 16];
+    words[0] = ARC2_DAMNED_MAGIC;
+    words[1] = 12_345; // heartbeat
+    words[2] = 0x1007_8B9C; // valid aligned telemetry CSM addr
+    words[3] = (2u32 << 6) | 1u32; // Pr0 at (1, 2)
+    words[4] = 68;
+    words[5] = 74;
+    words[6] = 50;
+    words[8] = 33_750; // 33.75 C
+    words[9] = 24; // 24 W
+    words[10] = 760; // 760 mV
+    words[11] = 1000; // 1000 MHz
+    words[12] = SimplexVetoFlags::THERMAL_WARN;
+    words[13] = 2;
+    words[15] = 1; // e75 profile
+    let st = parse_arc2_shared_block(&words);
+    assert_eq!(st.probe_status, Arc2ProbeStatus::Active);
+    assert!(st.active);
+    assert_eq!(st.heartbeat, 12_345);
+    assert_eq!(st.telemetry_csm_addr, Some(0x1007_8B9C));
+    assert_eq!(st.pr0_noc0_xy, Some((1, 2)));
+    assert_eq!(st.board_profile, SimplexBoardProfile::GrayskullE75);
+    assert!((st.live_temp_c.unwrap() - 33.75).abs() < 1e-6);
+    assert!(st.veto_flags.has_thermal_warn());
+
+    // Adversarial unaligned/out-of-bounds CSM addr + garbage sensor words
+    assert!(!is_valid_csm_telem_addr(0x1007_8B9D));
+    assert!(!is_valid_csm_telem_addr(0x1007_FF80));
+    assert!(!is_valid_csm_telem_addr(0x0FFF_FFFF));
+    assert!(is_valid_csm_telem_addr(0x1000_0000));
+    words[2] = 0x1007_8B9D;
+    words[3] = 0xFFFF;
+    words[8] = 999_999;
+    words[9] = 99_999;
+    words[10] = 99_999;
+    words[11] = 99_999;
+    let bad = parse_arc2_shared_block(&words);
+    assert_eq!(bad.telemetry_csm_addr, None);
+    assert_eq!(bad.pr0_noc0_xy, None);
+    assert_eq!(bad.live_temp_c, None);
+    assert_eq!(bad.live_power_w, None);
+    assert_eq!(bad.live_vcore_mv, None);
+    assert_eq!(bad.live_aiclk_mhz, None);
+
+    // ARC0 CSM telemetry table parsing
+    let mut twords = [0u32; 32];
+    twords[ARC_TELEM_OFF_AICLK / 4] = 1202;
+    twords[ARC_TELEM_OFF_ASIC_TEMP / 4] = 400; // 25.0 C
+    twords[ARC_TELEM_OFF_POWER_W / 4] = (170u32 << 16) | 42u32;
+    let (tc, pw, clk) = parse_arc0_csm_telem_words(&twords);
+    assert!((tc.unwrap() - 25.0).abs() < 1e-6);
+    assert_eq!(pw, Some(42));
+    assert_eq!(clk, Some(1202));
+
+    let (tc2, pw2, clk2) = parse_arc0_csm_telem_words(&[0xFFFF_FFFF; 32]);
+    assert!(tc2.is_none() && pw2.is_none() && clk2.is_none());
+}
+
+#[test]
+fn test_firmware_discovery_abi_parser_kmd_overrides_and_proc_locks() {
+    // ABI version parser (normal, inline comment, malformed)
+    assert_eq!(
+        parse_damned_fw_abi_version("#define DAMNED_FW_VERSION 0x00320000u // v50"),
+        Some("v50.0.0".into())
+    );
+    assert_eq!(
+        parse_damned_fw_abi_version("#define DAMNED_FW_VERSION 0x002F0103U//inline"),
+        Some("v47.1.3".into())
+    );
+    assert_eq!(parse_damned_fw_abi_version("#define OTHER 0x1234"), None);
+
+    // Temp firmware directory inspection (within-budget, 0-byte, over-budget)
+    let tmp_dir = std::env::temp_dir().join(format!("tt-top-fw-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+    std::fs::create_dir_all(tmp_dir.join("build")).unwrap();
+    std::fs::create_dir_all(tmp_dir.join("include")).unwrap();
+    std::fs::write(
+        tmp_dir.join("include/damned_fw_abi.h"),
+        "#define DAMNED_FW_VERSION 0x00320000u\n",
+    )
+    .unwrap();
+    std::fs::write(tmp_dir.join("build/damned_brisc_fw.bin"), vec![0xAA; 1024]).unwrap();
+    std::fs::write(
+        tmp_dir.join("build/damned_arc2_supervisor.bin"),
+        vec![0xBB; 5000],
+    )
+    .unwrap(); // > 4KB!
+    std::fs::write(tmp_dir.join("build/damned_ncrisc_fw.bin"), []).unwrap(); // 0 bytes!
+
+    let info = inspect_damned_fw_dir(&tmp_dir);
+    assert!(info.detected);
+    assert_eq!(info.abi_version.as_deref(), Some("v50.0.0"));
+    assert_eq!(info.artifacts.len(), 3);
+    assert!(
+        info.artifacts
+            .iter()
+            .find(|a| a.name == "BRISC")
+            .unwrap()
+            .within_budget
+    );
+    assert!(
+        !info
+            .artifacts
+            .iter()
+            .find(|a| a.name == "ARC2")
+            .unwrap()
+            .within_budget
+    );
+    assert!(
+        !info
+            .artifacts
+            .iter()
+            .find(|a| a.name == "NCRISC")
+            .unwrap()
+            .within_budget
+    );
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+
+    // /proc/locks parsing: active lock vs blocked waiter (`->`) + hex maj:min
+    let locks_sample = "\
+1: FLOCK  ADVISORY  WRITE 12345 00:2c:987654 0 EOF
+2: -> FLOCK  ADVISORY  WRITE 99999 00:2c:987654 0 EOF
+3: POSIX  ADVISORY  READ 4242 00:1b:31088 0 EOF
+malformed line
+";
+    let parsed_locks = parse_proc_locks(locks_sample);
+    assert_eq!(parsed_locks.get(&(0x00, 0x2c, 987_654)), Some(&12_345));
+    assert_eq!(parsed_locks.get(&(0x00, 0x1b, 31_088)), Some(&4_242));
+    assert_eq!(parsed_locks.len(), 2);
+
+    // KMD override detection
+    let stock = vec![
+        ("arc_fw_override".into(), "N".into()),
+        ("aiclk_fmax_override".into(), "0".into()),
+        ("tensix_harvest_override".into(), "4294967295".into()),
+        ("aiclk_ppm_en".into(), "Y".into()),
+    ];
+    assert!(detect_kmd_active_overrides(&stock).is_empty());
+
+    let custom = vec![
+        ("arc_fw_override".into(), "Y".into()),
+        ("tensix_harvest_override".into(), "768".into()),
+        ("aiclk_ppm_en".into(), "N".into()),
+    ];
+    assert_eq!(detect_kmd_active_overrides(&custom).len(), 3);
+
+    // RuntimeStack classification
+    assert_eq!(
+        classify_runtime_stack("damned-loader", "./bin/damned-loader --dual-card", &[], &[]),
+        RuntimeStack::DamnedFwNative
+    );
+    assert_eq!(
+        classify_runtime_stack("python3", "python3 -m tt_metal.demos.run", &[], &[]),
+        RuntimeStack::TtMetal
+    );
+    assert_eq!(
+        classify_runtime_stack("tt-smi", "tt-smi -s", &[], &[]),
+        RuntimeStack::TtSmiUmd
+    );
+    assert_eq!(
+        classify_runtime_stack("my-bin", "./custom_ioctl_test", &[], &[]),
+        RuntimeStack::Custom
+    );
+}
+
+#[test]
+fn test_render_grayskull_silicon_noncontiguous_and_all_harvested() {
+    let source = TelemetrySource::new(true);
+    let mut app = App::new(source, ThemeId::Tenstorrent, 500, 1); // Card 1 = e75 (fuse 0x300)
+    app.refresh();
+
+    // e75 harvested rows are Y=1 (row 0) and Y=11 (row 9), NOT rows 8 & 9!
+    let e75_grid = app.tensix_grids.get(&1).unwrap();
+    assert_eq!(e75_grid.active_count(), 96);
+    assert!(e75_grid.get(0, 0).is_none());
+    assert!(e75_grid.get(1, 0).is_some());
+    assert!(e75_grid.get(8, 0).is_some());
+    assert!(e75_grid.get(9, 0).is_none());
+    assert_eq!(e75_grid.noc0_xy(1, 0), (1, 2));
+    assert_eq!(e75_grid.grayskull_noc1_xy(1, 0), (11, 9));
+
+    // Render Silicon & Tensix tabs for e75, then poison with all-harvested (0x3FF) & full Simplex veto
+    let backend = TestBackend::new(140, 42);
+    let mut terminal = Terminal::new(backend).unwrap();
+    for tab in [ActiveTab::Tensix, ActiveTab::Silicon, ActiveTab::Events] {
+        app.active_tab = tab;
+        terminal.draw(|f| ui::render(f, &app)).unwrap();
+    }
+
+    app.snapshot.cards[1].harvesting = Some(decode_grayskull_harvesting_mask(0x0000_03FF));
+    app.snapshot.cards[1].simplex.veto_flags = SimplexVetoFlags::from_bits(0x0F);
+    let zero_grid = TensixCoreGrid::from_card(&app.snapshot.cards[1]);
+    assert_eq!(zero_grid.active_count(), 0);
+    assert_eq!(zero_grid.avg_util(), 0.0);
+    assert_eq!(zero_grid.min_active_util(), 0.0);
+    app.tensix_grids.insert(1, zero_grid);
+
+    for tab in ActiveTab::ALL {
+        app.active_tab = tab;
+        terminal.draw(|f| ui::render(f, &app)).unwrap();
     }
 }

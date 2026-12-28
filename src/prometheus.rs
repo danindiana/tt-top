@@ -243,6 +243,55 @@ pub fn render_prometheus_metrics(
         out.push_str(&format!("tt_session_energy_wh{{{labels}}} {wh:.6}\n"));
     }
 
+    out.push_str("# HELP tt_active_tensix_cores Active non-harvested Tensix tiles on this card\n");
+    out.push_str("# TYPE tt_active_tensix_cores gauge\n");
+    for (c, labels) in snap.cards.iter().zip(&card_labels) {
+        out.push_str(&format!(
+            "tt_active_tensix_cores{{{labels}}} {}\n",
+            c.active_tensix_cores()
+        ));
+    }
+
+    out.push_str(
+        "# HELP tt_active_rv32_cores Active bare-metal Tensix RISC-V cores (5 per active tile)\n",
+    );
+    out.push_str("# TYPE tt_active_rv32_cores gauge\n");
+    for (c, labels) in snap.cards.iter().zip(&card_labels) {
+        out.push_str(&format!(
+            "tt_active_rv32_cores{{{labels}}} {}\n",
+            c.active_rv32_cores()
+        ));
+    }
+
+    out.push_str("# HELP tt_simplex_veto_flags Simplex thermal/power guardrail bitmask (0=nominal, 1=warn, 2=crit, 4=pwr_cap, 8=watchdog)\n");
+    out.push_str("# TYPE tt_simplex_veto_flags gauge\n");
+    for (c, labels) in snap.cards.iter().zip(&card_labels) {
+        out.push_str(&format!(
+            "tt_simplex_veto_flags{{{labels}}} {}\n",
+            c.simplex.veto_flags.bits()
+        ));
+    }
+
+    out.push_str(
+        "# HELP tt_arc2_supervisor_active Whether the clean-room ARC2 supervisor is active in CSM (1=active)\n",
+    );
+    out.push_str("# TYPE tt_arc2_supervisor_active gauge\n");
+    for (c, labels) in snap.cards.iter().zip(&card_labels) {
+        out.push_str(&format!(
+            "tt_arc2_supervisor_active{{{labels}}} {}\n",
+            if c.arc2.active { 1 } else { 0 }
+        ));
+    }
+
+    out.push_str("# HELP tt_arc2_heartbeat_total Monotonic heartbeat counter from ARC2 supervisor CSM block\n");
+    out.push_str("# TYPE tt_arc2_heartbeat_total counter\n");
+    for (c, labels) in snap.cards.iter().zip(&card_labels) {
+        out.push_str(&format!(
+            "tt_arc2_heartbeat_total{{{labels}}} {}\n",
+            c.arc2.heartbeat
+        ));
+    }
+
     // Grouped network metric families
     let net_items: Vec<(String, f64, f64)> = snap
         .network

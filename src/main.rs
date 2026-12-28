@@ -15,7 +15,7 @@ use ratatui::backend::CrosstermBackend;
 use tt_top::app::App;
 use tt_top::cli::{Cli, format_once_report, print_themes_list};
 use tt_top::config::UserConfig;
-use tt_top::telemetry::TelemetrySource;
+use tt_top::telemetry::{CollectorOptions, TelemetrySource};
 use tt_top::ui;
 
 fn main() -> Result<()> {
@@ -45,7 +45,13 @@ fn main() -> Result<()> {
         cfg.kwh_rate_usd = rate;
     }
 
-    let mut source = TelemetrySource::new(cli.demo);
+    let mut source = TelemetrySource::with_options(
+        cli.demo,
+        CollectorOptions {
+            bar0_probe: cli.bar0,
+            fw_dir: cli.fw_dir,
+        },
+    );
 
     if cli.json {
         let snap = source.collect();

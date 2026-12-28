@@ -2,6 +2,32 @@
 
 All notable changes to **`tt-top`** are documented in this file.
 
+## [0.3.0] - 2026-12-28
+
+### Added
+- **2-Tier Firmware Stack Visibility (`src/telemetry/firmware.rs`)**:
+  - Passive auto-discovery (or explicit `--fw-dir` / `DAMNED_FW_DIR`) of the native **`tt-damned-fw`** bare-metal RV32IM + ARCv2 firmware stack (`BRISC`, `NCRISC` 16 KB IRAM, `TRISC0/1/2`, `SFPU`, `ARC2` 4 KB ICCM), ABI version parsing (`v50.0.0`), `libdamned_fw.so` detection, and live SRAM/IRAM/ICCM size-budget verification.
+  - Passive `/proc/locks` `(dev_major, dev_minor, inode)` monitoring for `/tmp/tt_damned_hw_dev{N}.lock` & `/tmp/tt_damned_hw.lock` hardware `flock()` locks (ignoring blocked `->` waiters) with zero device opens.
+- **Opt-In Strictly Read-Only BAR0 CSM Probe (`--bar0`, `src/telemetry/bar0.rs`)**:
+  - Disabled by default so standard `tt-top` remains 100% passive with zero `/dev/tenstorrent/*` opens.
+  - When `--bar0` is explicitly passed, uses RAII `FdGuard`/`FlockGuard`/`MmapGuard` with `PROT_READ` only on idle Grayskull cards (rate-limited to 2s and auto-skipping busy/locked cards) to decode exact hardware **harvesting fuses** (`ARC_HARVESTING_FUSE_ADDR` at `0x1FEF836C` -> physical NoC0 Y rows) and live **clean-room `ARC2` supervisor** CSM shared block (`0x1FEF0000`, magic `"ARC2"`, heartbeat, board profile, Q12.4 temperature, Simplex veto flags).
+- **Exact Bit-Equivalent Simplex Thermal & Power Guardrail**:
+  - Implements `arc2_q12_4_to_mc` (62.5 mC/LSB) and `arc2_eval_simplex_step` with `2 °C` thermal / `3 W` power hysteresis bands (`e75` passive 56W: `68/74 °C`, `50 W`; `e150` active 170W: `72/78 °C`, `145 W`) across Overview, Silicon/FW, Health Audit Matrix, live Alerts stream, `--once`, `--json`, CSV Flight Recorder, and Prometheus `/metrics`.
+- **Accurate Grayskull 13×12 NoC Floorplan & 5-Core RV32 Tile Telemetry**:
+  - Tab 4 (`Silicon & FW`) renders physical Grayskull `Y0`/`Y6` LPDDR4 DRAM rows, `X0` edge `ARC (0,2)` (`ARC0/1/2/3`) & `PCIe (0,4)`, real non-contiguous harvested rows from hardware fuses, LPDDR4 speed (`3700` vs `3200 MT/s`), cooling mode, thermal shutdown (`83 °C`), and the Tier-2 `tt-damned-fw` budget table.
+  - Tab 3 (`Tensix`) maps real physical Grayskull `NoC0 (X, Y)` & `NoC1 (12-X, 11-Y)` coordinates, non-contiguous per-row harvesting flags, and 5-core RV32IM breakdown (`BRISC` / `NCRISC 16K IRAM` / `TRISC0..2`).
+- **Process Runtime Stack Attribution & `tt-kmd` P2P / Override Detection**:
+  - Classifies active client workloads into `damned-fw`, `tt-metal`, `tt-smi/UMD`, or `custom` in Tab 7 (`Procs/KMD`), Overview, and `--once`.
+  - Detects `tt-kmd` P2P BAR0 TLB `dma-buf` capability (`1.33-p2p`) and highlights non-default firmware/clock/harvesting module overrides (`arc_fw_override`, `tensix_harvest_override`, `aiclk_ppm_en=N`, etc.).
+- **Expanded Prometheus & Flight Recorder Telemetry**:
+  - Added grouped Prometheus 0.0.4 families `tt_active_tensix_cores`, `tt_active_rv32_cores`, `tt_simplex_veto_flags`, `tt_arc2_supervisor_active`, and `tt_arc2_heartbeat_total`, plus `active_tensix,simplex_veto,arc2_active` CSV Flight Recorder columns.
+
+### Fixed (Adversarial Sweep #3)
+- Enforced 4-byte alignment + CSM bounds checks (`F46`-equivalent) and upper-bound sanity clamping on all parsed BAR0 `DamnedArc2SharedBlock` fields, plus `0xFFFF_FFFF` PCIe link-down rejection.
+- Hardened `/proc/locks` parser to match `(dev_major, dev_minor, inode)` (preventing cross-FS inode collisions) and skip blocked waiter (`->`) entries.
+- Rate-limited opt-in `--bar0` probes to once per 2s per idle card and added global + per-device non-blocking `flock(LOCK_SH|LOCK_NB)` guards so high-Hz polling never contends with `damned-loader`.
+- Guarded `arc2_q12_4_to_mc`, `arc2_eval_simplex_step`, and `TensixCoreGrid` against 32-bit overflow, zero-limit underflow, NaN/Inf inputs, and all-harvested (`0x3FF`, 0 active tiles) grids; expanded adversarial test suite to 23 passing tests.
+
 ## [0.2.1] - 2026-12-13
 
 ### Added

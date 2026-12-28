@@ -21,7 +21,7 @@ pub fn render(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 
     let right_rows = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Length(10), Constraint::Min(8)])
+        .constraints([Constraint::Length(11), Constraint::Min(8)])
         .split(cols[1]);
 
     render_processes_table(frame, left_rows[0], app, theme);
@@ -33,7 +33,7 @@ pub fn render(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 fn render_processes_table(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let header = Row::new(
         [
-            "PID", "User", "Cards", "FDs", "Threads", "RSS", "CPU(s)", "Command",
+            "PID", "User", "Stack", "Cards", "FDs", "RSS", "CPU(s)", "Command",
         ]
         .into_iter()
         .map(|h| {
@@ -84,16 +84,26 @@ fn render_processes_table(frame: &mut Frame, area: Rect, app: &App, theme: &Them
             Style::default().fg(theme.text)
         };
 
+        let stack_style = if is_sel {
+            style
+        } else if p.runtime_stack == crate::telemetry::types::RuntimeStack::DamnedFwNative {
+            Style::default()
+                .fg(theme.accent)
+                .add_modifier(Modifier::BOLD)
+        } else {
+            Style::default().fg(theme.accent_alt)
+        };
+
         Row::new(vec![
             Cell::from(format!("{}{}", if is_sel { "▶ " } else { "  " }, p.pid)),
             Cell::from(p.user.clone()),
+            Cell::from(p.runtime_stack.label()).style(stack_style),
             Cell::from(cards_str).style(if is_sel {
                 style
             } else {
                 Style::default().fg(theme.ok)
             }),
             Cell::from(p.fd_count.to_string()),
-            Cell::from(p.threads.to_string()),
             Cell::from(p.rss_human()),
             Cell::from(format!("{:.1}", p.cpu_time_secs)),
             Cell::from(p.comm.clone()),
@@ -103,12 +113,12 @@ fn render_processes_table(frame: &mut Frame, area: Rect, app: &App, theme: &Them
 
     let widths = [
         Constraint::Length(10),
-        Constraint::Length(11),
         Constraint::Length(10),
-        Constraint::Length(5),
-        Constraint::Length(8),
         Constraint::Length(10),
         Constraint::Length(9),
+        Constraint::Length(5),
+        Constraint::Length(10),
+        Constraint::Length(8),
         Constraint::Min(14),
     ];
 
@@ -173,8 +183,25 @@ fn render_process_inspector(frame: &mut Frame, area: Rect, app: &App, theme: &Th
                 format!("{cards_str} ({} open FDs)", proc.fd_count),
                 Style::default().fg(theme.ok),
             ),
+            Span::styled("  │  Stack: ", theme.muted_style()),
+            Span::styled(
+                proc.runtime_stack.label(),
+                Style::default()
+                    .fg(theme.accent)
+                    .add_modifier(Modifier::BOLD),
+            ),
         ]),
     ];
+
+    if !proc.fw_artifacts.is_empty() {
+        lines.push(Line::from(vec![
+            Span::styled("damned-fw Locks/FW: ", theme.muted_style()),
+            Span::styled(
+                proc.fw_artifacts.join(", "),
+                Style::default().fg(theme.accent_alt),
+            ),
+        ]));
+    }
 
     if !proc.watcher_files.is_empty() {
         lines.push(Line::from(vec![
@@ -222,11 +249,31 @@ fn render_kmd_summary(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         ]),
         Row::new(vec![
             Cell::from("tt-kmd Version").style(theme.muted_style()),
-            Cell::from(kmd.version.clone()).style(
+            Cell::from(if kmd.p2p_dmabuf_capable {
+                format!("{} [P2P BAR0 dma-buf]", kmd.version)
+            } else {
+                kmd.version.clone()
+            })
+            .style(
                 Style::default()
                     .fg(theme.accent)
                     .add_modifier(Modifier::BOLD),
             ),
+        ]),
+        Row::new(vec![
+            Cell::from("FW Overrides").style(theme.muted_style()),
+            if kmd.active_overrides.is_empty() {
+                Cell::from("None (stock defaults)").style(Style::default().fg(theme.ok))
+            } else {
+                Cell::from(
+                    kmd.active_overrides
+                        .iter()
+                        .map(|(k, v)| format!("{k}={v}"))
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                )
+                .style(Style::default().fg(theme.warn).add_modifier(Modifier::BOLD))
+            },
         ]),
         Row::new(vec![
             Cell::from("Refcount / Size").style(theme.muted_style()),

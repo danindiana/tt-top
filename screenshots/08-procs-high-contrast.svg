@@ -77,17 +77,17 @@
 <text x="293.2" y="72.2" fill="#b0b0b0">│</text>
 <text x="310.0" y="72.2" fill="#ffffff" font-weight="700">tt-lab-sim01</text>
 <text x="419.2" y="72.2" fill="#b0b0b0">│</text>
-<text x="436.0" y="72.2" fill="#00ffff">tt-kmd v1.33</text>
-<text x="545.2" y="72.2" fill="#b0b0b0">│</text>
-<text x="562.0" y="72.2" fill="#ffffff" font-weight="700">Cards:4</text>
-<text x="629.2" y="72.2" fill="#b0b0b0">│</text>
-<text x="646.0" y="72.2" fill="#00ff66" font-weight="700">389.4W/726W</text>
-<text x="746.8" y="72.2" fill="#b0b0b0">│</text>
-<text x="763.6" y="72.2" fill="#ffe600" font-weight="700">62.2°C</text>
-<text x="822.4" y="72.2" fill="#b0b0b0">│Theme:</text>
+<text x="436.0" y="72.2" fill="#00ffff">tt-kmd v1.33-p2p</text>
+<text x="578.8" y="72.2" fill="#b0b0b0">│</text>
+<text x="595.6" y="72.2" fill="#ffffff" font-weight="700">Cards:4</text>
+<text x="662.8" y="72.2" fill="#b0b0b0">│</text>
+<text x="679.6" y="72.2" fill="#00ff66" font-weight="700">389.4W/726W</text>
+<text x="780.4" y="72.2" fill="#b0b0b0">│</text>
+<text x="797.2" y="72.2" fill="#ffe600" font-weight="700">62.2</text>
+<text x="830.8" y="72.2" fill="#b0b0b0">Theme:</text>
 <text x="889.6" y="72.2" fill="#ffffff" font-weight="700">[High-Contrast Mono]</text>
 <text x="1066.0" y="72.2" fill="#b0b0b0">│</text>
-<text x="1082.8" y="72.2" fill="#ffffff">17:26:02│</text>
+<text x="1082.8" y="72.2" fill="#ffffff">14:14:49│</text>
 <text x="16.0" y="89.2" fill="#ffffff">╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
 <text x="16.0" y="106.2" fill="#828282">╭</text>
 <text x="32.8" y="106.2" fill="#ffffff" font-weight="700">Views [1-8 / Tab / Click]</text>
@@ -108,12 +108,12 @@
 <text x="956.8" y="157.2" fill="#828282">───────────────────────╮</text>
 <text x="16.0" y="174.2" fill="#ffffff">│</text>
 <text x="24.4" y="174.2" fill="#ffffff" font-weight="700">PID</text>
-<text x="100.0" y="174.2" fill="#ffffff" font-weight="700">User</text>
-<text x="184.0" y="174.2" fill="#ffffff" font-weight="700">Cards</text>
-<text x="259.6" y="174.2" fill="#ffffff" font-weight="700">FDs</text>
-<text x="310.0" y="174.2" fill="#ffffff" font-weight="700">Threads</text>
-<text x="385.6" y="174.2" fill="#ffffff" font-weight="700">RSS</text>
-<text x="469.6" y="174.2" fill="#ffffff" font-weight="700">CPU(s)</text>
+<text x="108.4" y="174.2" fill="#ffffff" font-weight="700">User</text>
+<text x="192.4" y="174.2" fill="#ffffff" font-weight="700">Stack</text>
+<text x="268.0" y="174.2" fill="#ffffff" font-weight="700">Cards</text>
+<text x="352.0" y="174.2" fill="#ffffff" font-weight="700">FDs</text>
+<text x="402.4" y="174.2" fill="#ffffff" font-weight="700">RSS</text>
+<text x="478.0" y="174.2" fill="#ffffff" font-weight="700">CPU(s)</text>
 <text x="553.6" y="174.2" fill="#ffffff" font-weight="700">Command</text>
 <text x="671.2" y="174.2" fill="#ffffff">│</text>
 <text x="679.6" y="174.2" fill="#828282">│</text>
@@ -122,59 +122,58 @@
 <text x="1150.0" y="174.2" fill="#828282">│</text>
 <text x="16.0" y="191.2" fill="#ffffff">│</text>
 <text x="24.4" y="191.2" fill="#000000" font-weight="700">▶ 42010</text>
-<text x="100.0" y="191.2" fill="#000000" font-weight="700">researche TT0,TT1</text>
-<text x="259.6" y="191.2" fill="#000000" font-weight="700">2</text>
-<text x="310.0" y="191.2" fill="#000000" font-weight="700">24</text>
-<text x="385.6" y="191.2" fill="#000000" font-weight="700">4.60 GiB</text>
-<text x="469.6" y="191.2" fill="#000000" font-weight="700">1438.9</text>
-<text x="553.6" y="191.2" fill="#000000" font-weight="700">python3</text>
+<text x="108.4" y="191.2" fill="#000000" font-weight="700">researche damned-f TT0,TT1</text>
+<text x="352.0" y="191.2" fill="#000000" font-weight="700">4</text>
+<text x="402.4" y="191.2" fill="#000000" font-weight="700">180.0 Mi 438.9</text>
+<text x="553.6" y="191.2" fill="#000000" font-weight="700">damned-loader</text>
 <text x="671.2" y="191.2" fill="#ffffff">│</text>
 <text x="679.6" y="191.2" fill="#828282">│</text>
 <text x="688.0" y="191.2" fill="#b0b0b0">tt-kmd Version</text>
-<text x="864.4" y="191.2" fill="#ffffff" font-weight="700">1.33</text>
+<text x="864.4" y="191.2" fill="#ffffff" font-weight="700">1.33-p2p [P2P BAR0 dma-buf]</text>
 <text x="1150.0" y="191.2" fill="#828282">│</text>
 <text x="16.0" y="208.2" fill="#ffffff">│</text>
 <text x="41.2" y="208.2" fill="#ffffff">42188</text>
-<text x="100.0" y="208.2" fill="#ffffff">researche</text>
-<text x="184.0" y="208.2" fill="#00ff66">TT2</text>
-<text x="259.6" y="208.2" fill="#ffffff">2</text>
-<text x="310.0" y="208.2" fill="#ffffff">32</text>
-<text x="385.6" y="208.2" fill="#ffffff">9.19 GiB</text>
-<text x="469.6" y="208.2" fill="#ffffff">4931.6</text>
+<text x="108.4" y="208.2" fill="#ffffff">researche</text>
+<text x="192.4" y="208.2" fill="#00ffff">tt-metal</text>
+<text x="268.0" y="208.2" fill="#00ff66">TT2</text>
+<text x="352.0" y="208.2" fill="#ffffff">2</text>
+<text x="402.4" y="208.2" fill="#ffffff">9.19 GiB 4931.6</text>
 <text x="553.6" y="208.2" fill="#ffffff">ttnn-train</text>
 <text x="671.2" y="208.2" fill="#ffffff">│</text>
 <text x="679.6" y="208.2" fill="#828282">│</text>
-<text x="688.0" y="208.2" fill="#b0b0b0">Refcount / Size</text>
-<text x="864.4" y="208.2" fill="#ffffff">refcnt=4 │ 96.0 KiB</text>
+<text x="688.0" y="208.2" fill="#b0b0b0">FW Overrides</text>
+<text x="864.4" y="208.2" fill="#00ff66">None (stock defaults)</text>
 <text x="1150.0" y="208.2" fill="#828282">│</text>
 <text x="16.0" y="225.2" fill="#ffffff">│</text>
 <text x="41.2" y="225.2" fill="#ffffff">42305</text>
-<text x="100.0" y="225.2" fill="#ffffff">serving</text>
-<text x="184.0" y="225.2" fill="#00ff66">TT3</text>
-<text x="259.6" y="225.2" fill="#ffffff">1</text>
-<text x="310.0" y="225.2" fill="#ffffff">48</text>
-<text x="385.6" y="225.2" fill="#ffffff">13.54 GiB 9170.6</text>
+<text x="108.4" y="225.2" fill="#ffffff">serving</text>
+<text x="192.4" y="225.2" fill="#00ffff">tt-metal</text>
+<text x="268.0" y="225.2" fill="#00ff66">TT3</text>
+<text x="352.0" y="225.2" fill="#ffffff">1</text>
+<text x="402.4" y="225.2" fill="#ffffff">13.54 Gi 9170.6</text>
 <text x="553.6" y="225.2" fill="#ffffff">vllm-tt</text>
 <text x="671.2" y="225.2" fill="#ffffff">│</text>
 <text x="679.6" y="225.2" fill="#828282">│</text>
-<text x="688.0" y="225.2" fill="#b0b0b0">Source Hash</text>
-<text x="864.4" y="225.2" fill="#ffffff">BE88E2C817E0BA4136290AA</text>
+<text x="688.0" y="225.2" fill="#b0b0b0">Refcount / Size</text>
+<text x="864.4" y="225.2" fill="#ffffff">refcnt=4 │ 96.0 KiB</text>
 <text x="1150.0" y="225.2" fill="#828282">│</text>
 <text x="16.0" y="242.2" fill="#ffffff">│</text>
 <text x="671.2" y="242.2" fill="#ffffff">│</text>
 <text x="679.6" y="242.2" fill="#828282">│</text>
-<text x="688.0" y="242.2" fill="#b0b0b0">Host Uptime / Load</text>
-<text x="864.4" y="242.2" fill="#ffffff">2d 03h 12m │ load 3.42 2.89 2.54</text>
+<text x="688.0" y="242.2" fill="#b0b0b0">Source Hash</text>
+<text x="864.4" y="242.2" fill="#ffffff">BD51E8697D85DADBFAF6776</text>
 <text x="1150.0" y="242.2" fill="#828282">│</text>
 <text x="16.0" y="259.2" fill="#ffffff">│</text>
 <text x="671.2" y="259.2" fill="#ffffff">│</text>
 <text x="679.6" y="259.2" fill="#828282">│</text>
-<text x="688.0" y="259.2" fill="#b0b0b0">Host Memory / CPUs</text>
-<text x="864.4" y="259.2" fill="#ffffff">43.6/128.0 GiB │ 16 logical CPUs</text>
+<text x="688.0" y="259.2" fill="#b0b0b0">Host Uptime / Load</text>
+<text x="864.4" y="259.2" fill="#ffffff">2d 03h 12m │ load 3.42 2.89 2.54</text>
 <text x="1150.0" y="259.2" fill="#828282">│</text>
 <text x="16.0" y="276.2" fill="#ffffff">│</text>
 <text x="671.2" y="276.2" fill="#ffffff">│</text>
 <text x="679.6" y="276.2" fill="#828282">│</text>
+<text x="688.0" y="276.2" fill="#b0b0b0">Host Memory / CPUs</text>
+<text x="864.4" y="276.2" fill="#ffffff">43.6/128.0 GiB │ 16 logical CPUs</text>
 <text x="1150.0" y="276.2" fill="#828282">│</text>
 <text x="16.0" y="293.2" fill="#ffffff">│</text>
 <text x="671.2" y="293.2" fill="#ffffff">│</text>
@@ -182,63 +181,61 @@
 <text x="1150.0" y="293.2" fill="#828282">│</text>
 <text x="16.0" y="310.2" fill="#ffffff">│</text>
 <text x="671.2" y="310.2" fill="#ffffff">│</text>
-<text x="679.6" y="310.2" fill="#828282">╰───────────────────────────────────────────────────────╯</text>
+<text x="679.6" y="310.2" fill="#828282">│</text>
+<text x="1150.0" y="310.2" fill="#828282">│</text>
 <text x="16.0" y="327.2" fill="#ffffff">│</text>
 <text x="671.2" y="327.2" fill="#ffffff">│</text>
-<text x="679.6" y="327.2" fill="#828282">╭</text>
-<text x="696.4" y="327.2" fill="#ffffff" font-weight="700">/sys/module/tenstorrent/parameters (13) [PgUp/PgDn]</text>
-<text x="1133.2" y="327.2" fill="#828282">──╮</text>
+<text x="679.6" y="327.2" fill="#828282">╰───────────────────────────────────────────────────────╯</text>
 <text x="16.0" y="344.2" fill="#ffffff">│</text>
 <text x="671.2" y="344.2" fill="#ffffff">│</text>
-<text x="679.6" y="344.2" fill="#828282">│</text>
-<text x="688.0" y="344.2" fill="#ffffff" font-weight="700">Kernel Parameter</text>
-<text x="914.8" y="344.2" fill="#ffffff" font-weight="700">Value</text>
-<text x="1150.0" y="344.2" fill="#828282">│</text>
+<text x="679.6" y="344.2" fill="#828282">╭</text>
+<text x="696.4" y="344.2" fill="#ffffff" font-weight="700">/sys/module/tenstorrent/parameters (14) [PgUp/PgDn]</text>
+<text x="1133.2" y="344.2" fill="#828282">──╮</text>
 <text x="16.0" y="361.2" fill="#ffffff">│</text>
 <text x="671.2" y="361.2" fill="#ffffff">│</text>
 <text x="679.6" y="361.2" fill="#828282">│</text>
-<text x="688.0" y="361.2" fill="#ffffff">aiclk_fmax_override</text>
-<text x="914.8" y="361.2" fill="#00ffff">0</text>
+<text x="688.0" y="361.2" fill="#ffffff" font-weight="700">Kernel Parameter</text>
+<text x="914.8" y="361.2" fill="#ffffff" font-weight="700">Value</text>
 <text x="1150.0" y="361.2" fill="#828282">│</text>
 <text x="16.0" y="378.2" fill="#ffffff">│</text>
 <text x="671.2" y="378.2" fill="#ffffff">│</text>
 <text x="679.6" y="378.2" fill="#828282">│</text>
-<text x="688.0" y="378.2" fill="#ffffff">aiclk_ppm_en</text>
-<text x="914.8" y="378.2" fill="#00ff66" font-weight="700">Y</text>
+<text x="688.0" y="378.2" fill="#ffffff">aiclk_fmax_override</text>
+<text x="914.8" y="378.2" fill="#00ffff">0</text>
 <text x="1150.0" y="378.2" fill="#828282">│</text>
 <text x="16.0" y="395.2" fill="#ffffff">│</text>
 <text x="671.2" y="395.2" fill="#ffffff">│</text>
 <text x="679.6" y="395.2" fill="#828282">│</text>
-<text x="688.0" y="395.2" fill="#ffffff">arc_fw_init</text>
+<text x="688.0" y="395.2" fill="#ffffff">aiclk_ppm_en</text>
 <text x="914.8" y="395.2" fill="#00ff66" font-weight="700">Y</text>
 <text x="1150.0" y="395.2" fill="#828282">│</text>
 <text x="16.0" y="412.2" fill="#ffffff">│</text>
 <text x="671.2" y="412.2" fill="#ffffff">│</text>
 <text x="679.6" y="412.2" fill="#828282">│</text>
-<text x="688.0" y="412.2" fill="#ffffff">arc_fw_stage2_init</text>
+<text x="688.0" y="412.2" fill="#ffffff">arc_fw_init</text>
 <text x="914.8" y="412.2" fill="#00ff66" font-weight="700">Y</text>
 <text x="1150.0" y="412.2" fill="#828282">│</text>
 <text x="16.0" y="429.2" fill="#ffffff">│</text>
 <text x="671.2" y="429.2" fill="#ffffff">│</text>
 <text x="679.6" y="429.2" fill="#828282">│</text>
-<text x="688.0" y="429.2" fill="#ffffff">auto_reset_timeout</text>
-<text x="914.8" y="429.2" fill="#00ffff">10</text>
+<text x="688.0" y="429.2" fill="#ffffff">arc_fw_override</text>
+<text x="914.8" y="429.2" fill="#b0b0b0">N</text>
 <text x="1150.0" y="429.2" fill="#828282">│</text>
 <text x="16.0" y="446.2" fill="#ffffff">│</text>
 <text x="671.2" y="446.2" fill="#ffffff">│</text>
 <text x="679.6" y="446.2" fill="#828282">│</text>
-<text x="688.0" y="446.2" fill="#ffffff">axiclk_override</text>
-<text x="914.8" y="446.2" fill="#00ffff">0</text>
+<text x="688.0" y="446.2" fill="#ffffff">arc_fw_stage2_init</text>
+<text x="914.8" y="446.2" fill="#00ff66" font-weight="700">Y</text>
 <text x="1150.0" y="446.2" fill="#828282">│</text>
 <text x="16.0" y="463.2" fill="#ffffff">╰─────────────────────────────────────────────────────────────────────────────╯</text>
 <text x="679.6" y="463.2" fill="#828282">│</text>
-<text x="688.0" y="463.2" fill="#ffffff">ddr_train_en</text>
-<text x="914.8" y="463.2" fill="#00ff66" font-weight="700">Y</text>
+<text x="688.0" y="463.2" fill="#ffffff">auto_reset_timeout</text>
+<text x="914.8" y="463.2" fill="#00ffff">10</text>
 <text x="1150.0" y="463.2" fill="#828282">│</text>
 <text x="16.0" y="480.2" fill="#828282">╭</text>
 <text x="32.8" y="480.2" fill="#ffffff" font-weight="700">Selected Process Inspector</text>
 <text x="259.6" y="480.2" fill="#828282">─────────────────────────────────────────────────╮│</text>
-<text x="688.0" y="480.2" fill="#ffffff">dma_address_bits</text>
+<text x="688.0" y="480.2" fill="#ffffff">axiclk_override</text>
 <text x="914.8" y="480.2" fill="#00ffff">0</text>
 <text x="1150.0" y="480.2" fill="#828282">│</text>
 <text x="16.0" y="497.2" fill="#828282">│</text>
@@ -251,47 +248,55 @@
 <text x="419.2" y="497.2" fill="#b0b0b0">State:</text>
 <text x="478.0" y="497.2" fill="#00ff66">R (running)</text>
 <text x="671.2" y="497.2" fill="#828282">││</text>
-<text x="688.0" y="497.2" fill="#ffffff">max_devices</text>
-<text x="914.8" y="497.2" fill="#00ffff">16</text>
+<text x="688.0" y="497.2" fill="#ffffff">ddr_train_en</text>
+<text x="914.8" y="497.2" fill="#00ff66" font-weight="700">Y</text>
 <text x="1150.0" y="497.2" fill="#828282">│</text>
 <text x="16.0" y="514.2" fill="#828282">│</text>
 <text x="24.4" y="514.2" fill="#b0b0b0">Memory:</text>
-<text x="91.6" y="514.2" fill="#00ffff">RSS 4.60 GiB │ VmSize 17968.8 MiB │ Threads 24 │ CPU 1438.9s</text>
+<text x="91.6" y="514.2" fill="#00ffff">RSS 180.0 MiB │ VmSize 1503.9 MiB │ Threads 6 │ CPU 438.9s</text>
 <text x="671.2" y="514.2" fill="#828282">││</text>
-<text x="688.0" y="514.2" fill="#ffffff">reset_limit</text>
-<text x="914.8" y="514.2" fill="#00ffff">10</text>
+<text x="688.0" y="514.2" fill="#ffffff">dma_address_bits</text>
+<text x="914.8" y="514.2" fill="#00ffff">0</text>
 <text x="1150.0" y="514.2" fill="#828282">│</text>
 <text x="16.0" y="531.2" fill="#828282">│</text>
 <text x="24.4" y="531.2" fill="#b0b0b0">Devices:</text>
-<text x="100.0" y="531.2" fill="#00ff66">/dev/tenstorrent/0, /dev/tenstorrent/1 (2 open FDs)</text>
+<text x="100.0" y="531.2" fill="#00ff66">/dev/tenstorrent/0, /dev/tenstorrent/1 (4 open FDs)</text>
+<text x="545.2" y="531.2" fill="#b0b0b0">│</text>
+<text x="570.4" y="531.2" fill="#b0b0b0">Stack:</text>
 <text x="671.2" y="531.2" fill="#828282">││</text>
-<text x="688.0" y="531.2" fill="#ffffff">smbus_fw_en</text>
-<text x="914.8" y="531.2" fill="#00ff66" font-weight="700">Y</text>
+<text x="688.0" y="531.2" fill="#ffffff">max_devices</text>
+<text x="914.8" y="531.2" fill="#00ffff">16</text>
 <text x="1150.0" y="531.2" fill="#828282">│</text>
 <text x="16.0" y="548.2" fill="#828282">│</text>
-<text x="24.4" y="548.2" fill="#b0b0b0">tt-metal Watcher:</text>
-<text x="175.6" y="548.2" fill="#ffe600">tt-metal/generated/watcher/kernel_names.txt</text>
+<text x="24.4" y="548.2" fill="#ffffff" font-weight="700">damned-fw</text>
 <text x="671.2" y="548.2" fill="#828282">││</text>
-<text x="688.0" y="548.2" fill="#ffffff">tensix_harvest_override</text>
-<text x="914.8" y="548.2" fill="#00ffff">4294967295</text>
+<text x="688.0" y="548.2" fill="#ffffff">reset_limit</text>
+<text x="914.8" y="548.2" fill="#00ffff">10</text>
 <text x="1150.0" y="548.2" fill="#828282">│</text>
 <text x="16.0" y="565.2" fill="#828282">│</text>
+<text x="24.4" y="565.2" fill="#b0b0b0">damned-fw Locks/FW:</text>
+<text x="192.4" y="565.2" fill="#00ffff">/tmp/tt_damned_hw_dev0.lock, /tmp/tt_damned_hw_dev1.lock</text>
 <text x="671.2" y="565.2" fill="#828282">││</text>
-<text x="688.0" y="565.2" fill="#ffffff">watchdog_fw_en</text>
+<text x="688.0" y="565.2" fill="#ffffff">smbus_fw_en</text>
 <text x="914.8" y="565.2" fill="#00ff66" font-weight="700">Y</text>
 <text x="1150.0" y="565.2" fill="#828282">│</text>
 <text x="16.0" y="582.2" fill="#828282">│</text>
-<text x="24.4" y="582.2" fill="#b0b0b0">Command Line:</text>
 <text x="671.2" y="582.2" fill="#828282">││</text>
+<text x="688.0" y="582.2" fill="#ffffff">tensix_harvest_override</text>
+<text x="914.8" y="582.2" fill="#00ffff">4294967295</text>
 <text x="1150.0" y="582.2" fill="#828282">│</text>
 <text x="16.0" y="599.2" fill="#828282">│</text>
-<text x="24.4" y="599.2" fill="#ffffff">python3 -m tt_metal.demos.llama3_8b --devices 0,1 --dtype bfp8 --batch 16</text>
+<text x="24.4" y="599.2" fill="#b0b0b0">Command Line:</text>
 <text x="671.2" y="599.2" fill="#828282">││</text>
+<text x="688.0" y="599.2" fill="#ffffff">watchdog_fw_en</text>
+<text x="914.8" y="599.2" fill="#00ff66" font-weight="700">Y</text>
 <text x="1150.0" y="599.2" fill="#828282">│</text>
 <text x="16.0" y="616.2" fill="#828282">│</text>
+<text x="24.4" y="616.2" fill="#ffffff">./bin/damned-loader --fw-dir build --cross-asic-cortical --waves 200 --guard</text>
 <text x="671.2" y="616.2" fill="#828282">││</text>
 <text x="1150.0" y="616.2" fill="#828282">│</text>
 <text x="16.0" y="633.2" fill="#828282">│</text>
+<text x="24.4" y="633.2" fill="#ffffff">2009L-opt</text>
 <text x="671.2" y="633.2" fill="#828282">││</text>
 <text x="1150.0" y="633.2" fill="#828282">│</text>
 <text x="16.0" y="650.2" fill="#828282">│</text>

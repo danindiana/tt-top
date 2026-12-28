@@ -178,11 +178,11 @@ pub fn render_help(frame: &mut Frame, area: Rect, theme: &Theme) {
         key("? / q / Ctrl+C", "Toggle help / Quit tt-top cleanly"),
         Line::from(""),
         Line::from(Span::styled(
-            "Safety Note: tt-top uses 100% passive Linux sysfs/hwmon/PCIe/procfs reads — it never opens",
+            "Safety Note: Default mode is 100% passive Linux sysfs/hwmon/PCIe/procfs — it never opens",
             theme.muted_style(),
         )),
         Line::from(Span::styled(
-            "/dev/tenstorrent/* or triggers driver first-open/last-release ARC idle transitions.",
+            "/dev/tenstorrent/*. Pass --bar0 for opt-in read-only BAR0 CSM (ARC2/fuse) on idle cards.",
             theme.muted_style(),
         )),
     ];

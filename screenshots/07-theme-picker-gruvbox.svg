@@ -142,18 +142,17 @@
 <text x="293.2" y="72.2" fill="#a89984">│</text>
 <text x="310.0" y="72.2" fill="#fe8019" font-weight="700">tt-lab-sim01</text>
 <text x="419.2" y="72.2" fill="#a89984">│</text>
-<text x="436.0" y="72.2" fill="#8ec07c">tt-kmd v1.33</text>
-<text x="545.2" y="72.2" fill="#a89984">│</text>
-<text x="562.0" y="72.2" fill="#ebdbb2" font-weight="700">Cards:4</text>
-<text x="629.2" y="72.2" fill="#a89984">│</text>
-<text x="646.0" y="72.2" fill="#b8bb26" font-weight="700">389.4W/726W</text>
-<text x="746.8" y="72.2" fill="#a89984">│</text>
-<text x="763.6" y="72.2" fill="#fe8019" font-weight="700">62.2°C</text>
-<text x="822.4" y="72.2" fill="#a89984">│</text>
+<text x="436.0" y="72.2" fill="#8ec07c">tt-kmd v1.33-p2p</text>
+<text x="578.8" y="72.2" fill="#a89984">│</text>
+<text x="595.6" y="72.2" fill="#ebdbb2" font-weight="700">Cards:4</text>
+<text x="662.8" y="72.2" fill="#a89984">│</text>
+<text x="679.6" y="72.2" fill="#b8bb26" font-weight="700">389.4W/726W</text>
+<text x="780.4" y="72.2" fill="#a89984">│</text>
+<text x="797.2" y="72.2" fill="#fe8019" font-weight="700">62.2</text>
 <text x="872.8" y="72.2" fill="#a89984">Theme:</text>
 <text x="931.6" y="72.2" fill="#fabd2f" font-weight="700">[Gruvbox Dark]</text>
 <text x="1057.6" y="72.2" fill="#a89984">│</text>
-<text x="1074.4" y="72.2" fill="#ebdbb2">17:26:02</text>
+<text x="1074.4" y="72.2" fill="#ebdbb2">14:14:49</text>
 <text x="1150.0" y="72.2" fill="#fabd2f">│</text>
 <text x="16.0" y="89.2" fill="#fabd2f">╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
 <text x="16.0" y="106.2" fill="#665c54">╭</text>
@@ -357,22 +356,23 @@
 <text x="91.6" y="582.2" fill="#fabd2f" font-weight="700">0100003</text>
 <text x="150.4" y="582.2" fill="#fabd2f">│</text>
 <text x="1015.6" y="582.2" fill="#fabd2f">│</text>
-<text x="1024.0" y="582.2" fill="#ebdbb2">.llama3_8b --de</text>
+<text x="1024.0" y="582.2" fill="#ebdbb2">oader --fw-dir</text>
 <text x="1150.0" y="582.2" fill="#665c54">│</text>
 <text x="16.0" y="599.2" fill="#665c54">│</text>
 <text x="24.4" y="599.2" fill="#a89984">Silicon:</text>
 <text x="100.0" y="599.2" fill="#ebdbb2">Graysk</text>
 <text x="150.4" y="599.2" fill="#fabd2f">╰──────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
-<text x="1032.4" y="599.2" fill="#ebdbb2">--mesh 1x2 --m</text>
+<text x="1024.0" y="599.2" fill="#ebdbb2">wormhole_b0 --m</text>
 <text x="1150.0" y="599.2" fill="#665c54">│</text>
 <text x="16.0" y="616.2" fill="#665c54">│</text>
 <text x="24.4" y="616.2" fill="#a89984">Firmware:</text>
-<text x="108.4" y="616.2" fill="#8ec07c">Bundle 80.17.0.0 │ ARC 1.7.0.0 │ Flash 0.3.2.0</text>
+<text x="108.4" y="616.2" fill="#8ec07c">SPI 80.17.0.0 │ ARC 1.7.0.0 │ ARC2:ON(hb=65000) │ S</text>
 <text x="536.8" y="616.2" fill="#665c54">││</text>
 <text x="553.6" y="616.2" fill="#fabd2f" font-weight="700">PID 42305</text>
 <text x="646.0" y="616.2" fill="#b8bb26">[TT3]</text>
-<text x="696.4" y="616.2" fill="#8ec07c">13.54 GiB</text>
-<text x="780.4" y="616.2" fill="#ebdbb2">vllm-tt serve Qwen2.5-32B-FP8 --device black</text>
+<text x="696.4" y="616.2" fill="#fe8019">tt-metal</text>
+<text x="788.8" y="616.2" fill="#8ec07c">13.54 GiB</text>
+<text x="872.8" y="616.2" fill="#ebdbb2">vllm-tt serve Qwen2.5-32B-FP8 --d</text>
 <text x="1150.0" y="616.2" fill="#665c54">│</text>
 <text x="16.0" y="633.2" fill="#665c54">│</text>
 <text x="24.4" y="633.2" fill="#a89984">PCIe:</text>

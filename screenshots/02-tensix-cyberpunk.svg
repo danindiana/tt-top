@@ -607,21 +607,14 @@
 <rect x="452.8" y="235.4" width="33.9" height="10.6" fill="#00e2f2"/>
 <rect x="494.8" y="233.2" width="33.9" height="12.8" fill="#00e2f2"/>
 <rect x="536.8" y="229.0" width="33.9" height="17.0" fill="#00e2f2"/>
-<rect x="856.0" y="243.9" width="8.7" height="2.1" fill="#00e2f2"/>
-<rect x="864.4" y="239.6" width="8.7" height="6.4" fill="#00e2f2"/>
-<rect x="872.8" y="235.4" width="8.7" height="10.6" fill="#00e2f2"/>
-<rect x="881.2" y="233.2" width="8.7" height="12.8" fill="#00e2f2"/>
-<rect x="889.6" y="231.1" width="25.5" height="14.9" fill="#00e2f2"/>
-<rect x="914.8" y="239.6" width="8.7" height="6.4" fill="#00e2f2"/>
-<rect x="814.0" y="260.9" width="8.7" height="2.1" fill="#00e2f2"/>
-<rect x="822.4" y="258.8" width="8.7" height="4.2" fill="#00e2f2"/>
-<rect x="830.8" y="254.5" width="8.7" height="8.5" fill="#00e2f2"/>
-<rect x="839.2" y="252.4" width="8.7" height="10.6" fill="#00e2f2"/>
-<rect x="847.6" y="248.1" width="8.7" height="14.9" fill="#00e2f2"/>
-<rect x="856.0" y="246.0" width="75.9" height="17.0" fill="#00e2f2"/>
-<rect x="931.6" y="252.4" width="8.7" height="10.6" fill="#00e2f2"/>
-<rect x="940.0" y="256.6" width="8.7" height="6.4" fill="#00e2f2"/>
-<rect x="1099.6" y="260.9" width="25.5" height="2.1" fill="#00e2f2"/>
+<rect x="847.6" y="260.9" width="8.7" height="2.1" fill="#00e2f2"/>
+<rect x="856.0" y="256.6" width="8.7" height="6.4" fill="#00e2f2"/>
+<rect x="864.4" y="254.5" width="8.7" height="8.5" fill="#00e2f2"/>
+<rect x="872.8" y="252.4" width="8.7" height="10.6" fill="#00e2f2"/>
+<rect x="881.2" y="250.2" width="8.7" height="12.8" fill="#00e2f2"/>
+<rect x="889.6" y="248.1" width="25.5" height="14.9" fill="#00e2f2"/>
+<rect x="914.8" y="254.5" width="8.7" height="8.5" fill="#00e2f2"/>
+<rect x="923.2" y="258.8" width="8.7" height="4.2" fill="#00e2f2"/>
 <rect x="74.8" y="265.1" width="33.9" height="14.9" fill="#00e2f2"/>
 <rect x="116.8" y="265.1" width="33.9" height="14.9" fill="#00e2f2"/>
 <rect x="158.8" y="265.1" width="33.9" height="14.9" fill="#00e2f2"/>
@@ -634,19 +627,24 @@
 <rect x="452.8" y="267.2" width="33.9" height="12.8" fill="#00e2f2"/>
 <rect x="494.8" y="265.1" width="33.9" height="14.9" fill="#00e2f2"/>
 <rect x="536.8" y="263.0" width="33.9" height="17.0" fill="#00e2f2"/>
-<rect x="805.6" y="263.0" width="151.5" height="17.0" fill="#00e2f2"/>
-<rect x="956.8" y="267.2" width="8.7" height="12.8" fill="#00e2f2"/>
-<rect x="965.2" y="271.5" width="8.7" height="8.5" fill="#00e2f2"/>
-<rect x="973.6" y="275.8" width="8.7" height="4.2" fill="#00e2f2"/>
-<rect x="982.0" y="277.9" width="8.7" height="2.1" fill="#00e2f2"/>
-<rect x="1032.4" y="277.9" width="8.7" height="2.1" fill="#00e2f2"/>
-<rect x="1040.8" y="275.8" width="8.7" height="4.2" fill="#00e2f2"/>
-<rect x="1049.2" y="273.6" width="8.7" height="6.4" fill="#00e2f2"/>
-<rect x="1057.6" y="271.5" width="8.7" height="8.5" fill="#00e2f2"/>
-<rect x="1066.0" y="269.4" width="8.7" height="10.6" fill="#00e2f2"/>
-<rect x="1074.4" y="265.1" width="8.7" height="14.9" fill="#00e2f2"/>
-<rect x="1082.8" y="263.0" width="59.1" height="17.0" fill="#00e2f2"/>
-<rect x="805.6" y="280.0" width="336.3" height="17.0" fill="#00e2f2"/>
+<rect x="805.6" y="271.5" width="8.7" height="8.5" fill="#00e2f2"/>
+<rect x="814.0" y="269.4" width="17.1" height="10.6" fill="#00e2f2"/>
+<rect x="830.8" y="265.1" width="8.7" height="14.9" fill="#00e2f2"/>
+<rect x="839.2" y="263.0" width="101.1" height="17.0" fill="#00e2f2"/>
+<rect x="940.0" y="267.2" width="8.7" height="12.8" fill="#00e2f2"/>
+<rect x="948.4" y="271.5" width="8.7" height="8.5" fill="#00e2f2"/>
+<rect x="956.8" y="273.6" width="8.7" height="6.4" fill="#00e2f2"/>
+<rect x="965.2" y="277.9" width="8.7" height="2.1" fill="#00e2f2"/>
+<rect x="1057.6" y="277.9" width="8.7" height="2.1" fill="#00e2f2"/>
+<rect x="1066.0" y="275.8" width="8.7" height="4.2" fill="#00e2f2"/>
+<rect x="1074.4" y="273.6" width="8.7" height="6.4" fill="#00e2f2"/>
+<rect x="1082.8" y="271.5" width="17.1" height="8.5" fill="#00e2f2"/>
+<rect x="1099.6" y="269.4" width="25.5" height="10.6" fill="#00e2f2"/>
+<rect x="1124.8" y="271.5" width="17.1" height="8.5" fill="#00e2f2"/>
+<rect x="805.6" y="280.0" width="176.7" height="17.0" fill="#00e2f2"/>
+<rect x="982.0" y="284.2" width="50.7" height="12.8" fill="#00e2f2"/>
+<rect x="1032.4" y="282.1" width="17.1" height="14.9" fill="#00e2f2"/>
+<rect x="1049.2" y="280.0" width="92.7" height="17.0" fill="#00e2f2"/>
 <rect x="74.8" y="301.2" width="33.9" height="12.8" fill="#00e2f2"/>
 <rect x="116.8" y="301.2" width="33.9" height="12.8" fill="#00e2f2"/>
 <rect x="158.8" y="301.2" width="33.9" height="12.8" fill="#00e2f2"/>
@@ -783,18 +781,17 @@
 <text x="293.2" y="72.2" fill="#9484b8">│</text>
 <text x="310.0" y="72.2" fill="#00f0ff" font-weight="700">tt-lab-sim01</text>
 <text x="419.2" y="72.2" fill="#9484b8">│</text>
-<text x="436.0" y="72.2" fill="#00f0ff">tt-kmd v1.33</text>
-<text x="545.2" y="72.2" fill="#9484b8">│</text>
-<text x="562.0" y="72.2" fill="#f0ecff" font-weight="700">Cards:4</text>
-<text x="629.2" y="72.2" fill="#9484b8">│</text>
-<text x="646.0" y="72.2" fill="#39ffa8" font-weight="700">389.4W/726W</text>
-<text x="746.8" y="72.2" fill="#9484b8">│</text>
-<text x="763.6" y="72.2" fill="#ffe830" font-weight="700">62.2°C</text>
-<text x="822.4" y="72.2" fill="#9484b8">│</text>
+<text x="436.0" y="72.2" fill="#00f0ff">tt-kmd v1.33-p2p</text>
+<text x="578.8" y="72.2" fill="#9484b8">│</text>
+<text x="595.6" y="72.2" fill="#f0ecff" font-weight="700">Cards:4</text>
+<text x="662.8" y="72.2" fill="#9484b8">│</text>
+<text x="679.6" y="72.2" fill="#39ffa8" font-weight="700">389.4W/726W</text>
+<text x="780.4" y="72.2" fill="#9484b8">│</text>
+<text x="797.2" y="72.2" fill="#ffe830" font-weight="700">62.2</text>
 <text x="856.0" y="72.2" fill="#9484b8">Theme:</text>
 <text x="914.8" y="72.2" fill="#ff2a85" font-weight="700">[Cyberpunk Neon]</text>
 <text x="1057.6" y="72.2" fill="#9484b8">│</text>
-<text x="1074.4" y="72.2" fill="#f0ecff">17:26:02</text>
+<text x="1074.4" y="72.2" fill="#f0ecff">14:14:49</text>
 <text x="1150.0" y="72.2" fill="#ff2a85">│</text>
 <text x="16.0" y="89.2" fill="#ff2a85">╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
 <text x="16.0" y="106.2" fill="#5e2a8a">╭</text>
@@ -809,48 +806,49 @@
 <text x="780.4" y="140.2" fill="#00f0ff">Selected: TT0 e150 (Grayskull) [←/→ or ↑/↓]</text>
 <text x="1150.0" y="140.2" fill="#5e2a8a">╯</text>
 <text x="16.0" y="157.2" fill="#ff2a85">╭</text>
-<text x="32.8" y="157.2" fill="#00f0ff" font-weight="700">TT0 e150 (Grayskull) — 120 Tensix Core Squares [Square 16-lvl │ v: % │ g: size] — Simulat</text>
+<text x="32.8" y="157.2" fill="#00f0ff" font-weight="700">TT0 e150 (Grayskull) — 120 Tensix Core Squares (600 RV32) [Square 16-lvl │ v: % │ g: size</text>
 <text x="780.4" y="157.2" fill="#ff2a85">╮╭</text>
 <text x="805.6" y="157.2" fill="#00f0ff" font-weight="700">Core Inspector (X05, Y02) [Esc: clear]</text>
 <text x="1133.2" y="157.2" fill="#ff2a85">──╮</text>
 <text x="16.0" y="174.2" fill="#ff2a85">│</text>
-<text x="83.2" y="174.2" fill="#9484b8">X00</text>
-<text x="125.2" y="174.2" fill="#9484b8">X01</text>
-<text x="167.2" y="174.2" fill="#9484b8">X02</text>
-<text x="209.2" y="174.2" fill="#9484b8">X03</text>
-<text x="251.2" y="174.2" fill="#9484b8">X04</text>
-<text x="293.2" y="174.2" fill="#9484b8">X05</text>
-<text x="335.2" y="174.2" fill="#9484b8">X06</text>
-<text x="377.2" y="174.2" fill="#9484b8">X07</text>
-<text x="419.2" y="174.2" fill="#9484b8">X08</text>
-<text x="461.2" y="174.2" fill="#9484b8">X09</text>
-<text x="503.2" y="174.2" fill="#9484b8">X10</text>
-<text x="545.2" y="174.2" fill="#9484b8">X11</text>
+<text x="83.2" y="174.2" fill="#9484b8">X01</text>
+<text x="125.2" y="174.2" fill="#9484b8">X02</text>
+<text x="167.2" y="174.2" fill="#9484b8">X03</text>
+<text x="209.2" y="174.2" fill="#9484b8">X04</text>
+<text x="251.2" y="174.2" fill="#9484b8">X05</text>
+<text x="293.2" y="174.2" fill="#9484b8">X06</text>
+<text x="335.2" y="174.2" fill="#9484b8">X07</text>
+<text x="377.2" y="174.2" fill="#9484b8">X08</text>
+<text x="419.2" y="174.2" fill="#9484b8">X09</text>
+<text x="461.2" y="174.2" fill="#9484b8">X10</text>
+<text x="503.2" y="174.2" fill="#9484b8">X11</text>
+<text x="545.2" y="174.2" fill="#9484b8">X12</text>
 <text x="780.4" y="174.2" fill="#ff2a85">││</text>
 <text x="1150.0" y="174.2" fill="#ff2a85">│</text>
 <text x="16.0" y="191.2" fill="#ff2a85">│</text>
-<text x="32.8" y="191.2" fill="#9484b8" font-weight="700">Y00</text>
+<text x="32.8" y="191.2" fill="#9484b8" font-weight="700">Y01</text>
 <text x="587.2" y="191.2" fill="#00e2f2" font-weight="700">44%</text>
 <text x="780.4" y="191.2" fill="#ff2a85">││</text>
-<text x="881.2" y="191.2" fill="#f0ecff" font-weight="700">Core (X05,Y02): 43.0%</text>
+<text x="881.2" y="191.2" fill="#f0ecff" font-weight="700">Tile NoC0(6,3): 43.0%</text>
 <text x="1150.0" y="191.2" fill="#ff2a85">│</text>
 <text x="16.0" y="208.2" fill="#ff2a85">│</text>
 <text x="780.4" y="208.2" fill="#ff2a85">││</text>
 <text x="805.6" y="208.2" fill="#9484b8">Trend:</text>
 <text x="864.4" y="208.2" fill="#9484b8" font-weight="700">● steady</text>
-<text x="940.0" y="208.2" fill="#f0ecff">│ L1 SRAM: 1024 KiB</text>
+<text x="940.0" y="208.2" fill="#f0ecff">│ NoC1(6,8) │ 1024 KiB L</text>
 <text x="1150.0" y="208.2" fill="#ff2a85">│</text>
 <text x="16.0" y="225.2" fill="#ff2a85">│</text>
-<text x="32.8" y="225.2" fill="#9484b8" font-weight="700">Y01</text>
+<text x="32.8" y="225.2" fill="#9484b8" font-weight="700">Y02</text>
 <text x="587.2" y="225.2" fill="#00e2f2" font-weight="700">43%</text>
 <text x="780.4" y="225.2" fill="#ff2a85">││</text>
-<text x="805.6" y="225.2" fill="#9484b8">Click any square or w/a/x/d to step · Es</text>
+<text x="805.6" y="225.2" fill="#00f0ff">5×RV32: BRISC(NoC0) NCRISC(16K IRAM) TRI</text>
 <text x="1150.0" y="225.2" fill="#ff2a85">│</text>
 <text x="16.0" y="242.2" fill="#ff2a85">│</text>
 <text x="780.4" y="242.2" fill="#ff2a85">││</text>
+<text x="805.6" y="242.2" fill="#9484b8">Click square or w/a/x/d to step · Esc cl</text>
 <text x="1150.0" y="242.2" fill="#ff2a85">│</text>
 <text x="16.0" y="259.2" fill="#ff2a85">│</text>
-<text x="32.8" y="259.2" fill="#9484b8" font-weight="700">Y02</text>
+<text x="32.8" y="259.2" fill="#9484b8" font-weight="700">Y03</text>
 <text x="318.4" y="259.2" fill="#ff2a85">◀</text>
 <text x="587.2" y="259.2" fill="#00e2f2" font-weight="700">43%</text>
 <text x="780.4" y="259.2" fill="#ff2a85">││</text>
@@ -859,7 +857,7 @@
 <text x="780.4" y="276.2" fill="#ff2a85">││</text>
 <text x="1150.0" y="276.2" fill="#ff2a85">│</text>
 <text x="16.0" y="293.2" fill="#ff2a85">│</text>
-<text x="32.8" y="293.2" fill="#9484b8" font-weight="700">Y03</text>
+<text x="32.8" y="293.2" fill="#9484b8" font-weight="700">Y04</text>
 <text x="587.2" y="293.2" fill="#00e2f2" font-weight="700">43%</text>
 <text x="780.4" y="293.2" fill="#ff2a85">││</text>
 <text x="1150.0" y="293.2" fill="#ff2a85">│</text>
@@ -867,7 +865,7 @@
 <text x="780.4" y="310.2" fill="#ff2a85">││</text>
 <text x="1150.0" y="310.2" fill="#ff2a85">│</text>
 <text x="16.0" y="327.2" fill="#ff2a85">│</text>
-<text x="32.8" y="327.2" fill="#9484b8" font-weight="700">Y04</text>
+<text x="32.8" y="327.2" fill="#9484b8" font-weight="700">Y05</text>
 <text x="587.2" y="327.2" fill="#00e2f2" font-weight="700">44%</text>
 <text x="780.4" y="327.2" fill="#ff2a85">│╰──────────────────────────────────────────╯</text>
 <text x="16.0" y="344.2" fill="#ff2a85">│</text>
@@ -876,7 +874,7 @@
 <text x="805.6" y="344.2" fill="#00f0ff" font-weight="700">Core Load Distribution</text>
 <text x="998.8" y="344.2" fill="#5e2a8a">──────────────────╮</text>
 <text x="16.0" y="361.2" fill="#ff2a85">│</text>
-<text x="32.8" y="361.2" fill="#9484b8" font-weight="700">Y05</text>
+<text x="32.8" y="361.2" fill="#9484b8" font-weight="700">Y07</text>
 <text x="587.2" y="361.2" fill="#00e2f2" font-weight="700">45%</text>
 <text x="780.4" y="361.2" fill="#ff2a85">│</text>
 <text x="788.8" y="361.2" fill="#5e2a8a">│</text>
@@ -888,7 +886,7 @@
 <text x="982.0" y="378.2" fill="#f0ecff">0 (0%)</text>
 <text x="1150.0" y="378.2" fill="#5e2a8a">│</text>
 <text x="16.0" y="395.2" fill="#ff2a85">│</text>
-<text x="32.8" y="395.2" fill="#9484b8" font-weight="700">Y06</text>
+<text x="32.8" y="395.2" fill="#9484b8" font-weight="700">Y08</text>
 <text x="587.2" y="395.2" fill="#00e2f2" font-weight="700">46%</text>
 <text x="780.4" y="395.2" fill="#ff2a85">│</text>
 <text x="788.8" y="395.2" fill="#5e2a8a">│</text>
@@ -902,7 +900,7 @@
 <text x="973.6" y="412.2" fill="#f0ecff">79 (66%)</text>
 <text x="1150.0" y="412.2" fill="#5e2a8a">│</text>
 <text x="16.0" y="429.2" fill="#ff2a85">│</text>
-<text x="32.8" y="429.2" fill="#9484b8" font-weight="700">Y07</text>
+<text x="32.8" y="429.2" fill="#9484b8" font-weight="700">Y09</text>
 <text x="587.2" y="429.2" fill="#00e2f2" font-weight="700">48%</text>
 <text x="780.4" y="429.2" fill="#ff2a85">│</text>
 <text x="788.8" y="429.2" fill="#5e2a8a">│</text>
@@ -914,7 +912,7 @@
 <text x="788.8" y="446.2" fill="#5e2a8a">│</text>
 <text x="1150.0" y="446.2" fill="#5e2a8a">│</text>
 <text x="16.0" y="463.2" fill="#ff2a85">│</text>
-<text x="32.8" y="463.2" fill="#9484b8" font-weight="700">Y08</text>
+<text x="32.8" y="463.2" fill="#9484b8" font-weight="700">Y10</text>
 <text x="587.2" y="463.2" fill="#00e2f2" font-weight="700">48%</text>
 <text x="780.4" y="463.2" fill="#ff2a85">│</text>
 <text x="788.8" y="463.2" fill="#5e2a8a">╰──────────────────────────────────────────╯</text>
@@ -924,7 +922,7 @@
 <text x="805.6" y="480.2" fill="#00f0ff" font-weight="700">Fleet Array Utilization Trend (%)</text>
 <text x="1091.2" y="480.2" fill="#5e2a8a">───────╮</text>
 <text x="16.0" y="497.2" fill="#ff2a85">│</text>
-<text x="32.8" y="497.2" fill="#9484b8" font-weight="700">Y09</text>
+<text x="32.8" y="497.2" fill="#9484b8" font-weight="700">Y11</text>
 <text x="587.2" y="497.2" fill="#00e2f2" font-weight="700">49%</text>
 <text x="780.4" y="497.2" fill="#ff2a85">│</text>
 <text x="788.8" y="497.2" fill="#5e2a8a">│</text>
@@ -959,28 +957,28 @@
 <text x="16.0" y="599.2" fill="#ff2a85">│</text>
 <text x="780.4" y="599.2" fill="#ff2a85">│</text>
 <text x="788.8" y="599.2" fill="#5e2a8a">│</text>
-<text x="797.2" y="599.2" fill="#9484b8">Y00</text>
+<text x="797.2" y="599.2" fill="#9484b8">Y01</text>
 <text x="940.0" y="599.2" fill="#24183e">░░░░░░░░░░░░░░░░░</text>
 <text x="1099.6" y="599.2" fill="#00e2f2">44%</text>
 <text x="1150.0" y="599.2" fill="#5e2a8a">│</text>
 <text x="16.0" y="616.2" fill="#ff2a85">│</text>
 <text x="780.4" y="616.2" fill="#ff2a85">│</text>
 <text x="788.8" y="616.2" fill="#5e2a8a">│</text>
-<text x="797.2" y="616.2" fill="#9484b8">Y01</text>
+<text x="797.2" y="616.2" fill="#9484b8">Y02</text>
 <text x="940.0" y="616.2" fill="#24183e">░░░░░░░░░░░░░░░░░</text>
 <text x="1099.6" y="616.2" fill="#00e2f2">43%</text>
 <text x="1150.0" y="616.2" fill="#5e2a8a">│</text>
 <text x="16.0" y="633.2" fill="#ff2a85">│</text>
 <text x="780.4" y="633.2" fill="#ff2a85">│</text>
 <text x="788.8" y="633.2" fill="#5e2a8a">│</text>
-<text x="797.2" y="633.2" fill="#9484b8">Y02</text>
+<text x="797.2" y="633.2" fill="#9484b8">Y03</text>
 <text x="940.0" y="633.2" fill="#24183e">░░░░░░░░░░░░░░░░░</text>
 <text x="1099.6" y="633.2" fill="#00e2f2">43%</text>
 <text x="1150.0" y="633.2" fill="#5e2a8a">│</text>
 <text x="16.0" y="650.2" fill="#ff2a85">│</text>
 <text x="780.4" y="650.2" fill="#ff2a85">│</text>
 <text x="788.8" y="650.2" fill="#5e2a8a">│</text>
-<text x="797.2" y="650.2" fill="#9484b8">Y03</text>
+<text x="797.2" y="650.2" fill="#9484b8">Y04</text>
 <text x="940.0" y="650.2" fill="#24183e">░░░░░░░░░░░░░░░░░</text>
 <text x="1099.6" y="650.2" fill="#00e2f2">43%</text>
 <text x="1150.0" y="650.2" fill="#5e2a8a">│</text>

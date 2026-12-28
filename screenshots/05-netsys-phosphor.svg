@@ -91,17 +91,17 @@
 <text x="293.2" y="72.2" fill="#48925a">│</text>
 <text x="310.0" y="72.2" fill="#62ff8a" font-weight="700">tt-lab-sim01</text>
 <text x="419.2" y="72.2" fill="#48925a">│</text>
-<text x="436.0" y="72.2" fill="#8cffa8">tt-kmd v1.33</text>
-<text x="545.2" y="72.2" fill="#48925a">│</text>
-<text x="562.0" y="72.2" fill="#b0ffc0" font-weight="700">Cards:4</text>
-<text x="629.2" y="72.2" fill="#48925a">│</text>
-<text x="646.0" y="72.2" fill="#33ff66" font-weight="700">389.4W/726W</text>
-<text x="746.8" y="72.2" fill="#48925a">│</text>
-<text x="763.6" y="72.2" fill="#d0ff4c" font-weight="700">62.2°C</text>
-<text x="822.4" y="72.2" fill="#48925a">│Theme:</text>
+<text x="436.0" y="72.2" fill="#8cffa8">tt-kmd v1.33-p2p</text>
+<text x="578.8" y="72.2" fill="#48925a">│</text>
+<text x="595.6" y="72.2" fill="#b0ffc0" font-weight="700">Cards:4</text>
+<text x="662.8" y="72.2" fill="#48925a">│</text>
+<text x="679.6" y="72.2" fill="#33ff66" font-weight="700">389.4W/726W</text>
+<text x="780.4" y="72.2" fill="#48925a">│</text>
+<text x="797.2" y="72.2" fill="#d0ff4c" font-weight="700">62.2</text>
+<text x="830.8" y="72.2" fill="#48925a">Theme:</text>
 <text x="889.6" y="72.2" fill="#33ff66" font-weight="700">[CRT Green Phosphor]</text>
 <text x="1066.0" y="72.2" fill="#48925a">│</text>
-<text x="1082.8" y="72.2" fill="#b0ffc0">17:26:02</text>
+<text x="1082.8" y="72.2" fill="#b0ffc0">14:14:49</text>
 <text x="1150.0" y="72.2" fill="#33ff66">│</text>
 <text x="16.0" y="89.2" fill="#33ff66">╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
 <text x="16.0" y="106.2" fill="#1e6030">╭</text>
@@ -271,7 +271,7 @@
 <text x="24.4" y="480.2" fill="#b0ffc0">tcp</text>
 <text x="83.2" y="480.2" fill="#b0ffc0">127.0.0.1</text>
 <text x="234.4" y="480.2" fill="#33ff66">9108</text>
-<text x="301.6" y="480.2" fill="#b0ffc0">tt-top (879170)</text>
+<text x="301.6" y="480.2" fill="#b0ffc0">tt-top (43332)</text>
 <text x="436.0" y="480.2" fill="#8cffa8">API / METRICS</text>
 <text x="553.6" y="480.2" fill="#1e6030">││</text>
 <text x="570.4" y="480.2" fill="#48925a">C00</text>

@@ -7,7 +7,7 @@
 **Cool, utilitarian, and exhaustive terminal hardware monitor for Tenstorrent AI accelerators — built in Rust with [Ratatui](https://ratatui.rs/).**
 
 [![CI](https://github.com/danindiana/tt-top/actions/workflows/ci.yml/badge.svg)](https://github.com/danindiana/tt-top/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/Version-0.2.1-00e6d8)](./CHANGELOG.md)
+[![Release](https://img.shields.io/badge/Version-0.3.0-00e6d8)](./CHANGELOG.md)
 [![Rust](https://img.shields.io/badge/Rust-1.88%2B%20(Edition%202024)-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![Ratatui](https://img.shields.io/badge/Ratatui-0.30.2-00d4c8?logo=rust&logoColor=white)](https://ratatui.rs/)
 [![Tenstorrent Silicon](https://img.shields.io/badge/Tenstorrent-Grayskull%20%7C%20Wormhole%20%7C%20Blackhole-00b8b0)](https://tenstorrent.com/)
@@ -130,7 +130,8 @@ Every screenshot below is **captured directly from `tt-top`'s live Ratatui 0.30 
 | Subsystem | Kernel / Hardware Source | Telemetry & Diagnostics Collected |
 | :--- | :--- | :--- |
 | **Clocks & Identity** | `/sys/class/tenstorrent/tenstorrent!N/tt_*` | `AICLK` (dynamic AI clock MHz), `AXICLK` (AXI bus MHz), `ARCCLK` (ARC management MHz), board SKU (`e150`, `e75`, `n150`, `n300`, `p150`, etc.), 64-bit board serial, device node & char `major:minor`, all raw `tt_*` sysfs attributes |
-| **Firmware Manifest** | `/sys/class/tenstorrent/tenstorrent!N/tt_*_ver` | FW bundle version, ARC firmware, `tt-flash` version, Ethernet firmware (Wormhole), M3 bootloader & M3 app firmware (Wormhole/Blackhole) |
+| **Firmware Manifest & 2-Tier Stack** | `/sys/class/tenstorrent/.../tt_*_ver`, `--fw-dir`, optional `--bar0` | Tier-1 SPI/ARC0..3 versions, optional read-only BAR0 `ARC2` clean-room Simplex supervisor (`0x1FEF0000`) & hardware harvesting fuses (`0x1FEF836C`), plus Tier-2 **`tt-damned-fw`** binary SRAM/IRAM/ICCM budgets (`BRISC`, `NCRISC`, `TRISC0..2`, `SFPU`, `ARC2`) & `/proc/locks` hardware `flock` status |
+| **Simplex Thermal & Power Guardrail** | `ARC2` CSM hardware block or bit-exact passive evaluator | Board-profile hysteresis-latched guardrails (`e75` passive: `68/74 °C`, `50 W`; `e150` active: `72/78 °C`, `145 W`, `2 °C`/`3 W` clear bands), live veto badges, alerts, CSV columns, and Prometheus `tt_simplex_veto_flags` |
 | **Hwmon Power & Thermals** | `/sys/class/tenstorrent/.../device/hwmon/hwmon*` | ASIC temperature (`°C` + max limit + thermal headroom `Δ°C`), board power (`W` + TDP limit + `%`), current (`A` + TDC limit + `%`), VCore rail (`mV` + max + `%`), optional fan RPM & extra rails |
 | **Derived Efficiency Metrics** | Computed live per tick | Instantaneous `MHz/W` clock efficiency, apparent core rail `V × I` power vs reported board power, 240-sample rolling **Min / Avg / Max** across all channels |
 | **PCIe Link, Topology & AER** | `/sys/bus/pci/devices/<BDF>/*`, `resource`, `aer_dev_*` | BDF, Vendor/Device/Subsys IDs, negotiated vs max PCIe Gen/Width & GB/s, **live upstream PCIe Root Port & Switch topology tree** flagging shared NIC switches & bottleneck hops, `BAR0`–`BAR5` regions, AER Correctable/Non-Fatal/Fatal breakdown, MSI IRQ count & `IRQ/s`, IOMMU, NUMA, DMA mask |
@@ -228,6 +229,8 @@ Options:
                              [tenstorrent, cyberpunk, phosphor, amber, nord, gruvbox, dracula, high-contrast]
   -i, --interval <INTERVAL>  Telemetry polling interval in milliseconds (50 - 10000; adjust live with +/-)
   -d, --demo                 Run with simulated 4-card Tenstorrent fleet (GS e150/e75, WH n300, BH p150)
+      --bar0                 Opt-in read-only PCIe BAR0 CSM probe on idle Grayskull cards (fuses + ARC2)
+      --fw-dir <DIR>         Optional path to tt-damned-fw repo or build/ dir for Tier-2 FW inspection
       --once                 Print a utilitarian one-shot hardware telemetry summary table and exit
       --json                 Output exhaustive fleet telemetry snapshot as pretty JSON and exit
       --list-themes          List all built-in color schemes and exit
@@ -259,9 +262,10 @@ tt-top --prometheus 0.0.0.0:9108 --prometheus-only
 # Preview all 8 views and 8 themes without physical cards (4-card Grayskull/Wormhole/Blackhole sim)
 tt-top --demo
 
-# Fast one-shot hardware status table or machine-readable JSON pipeline
+# Fast one-shot hardware status table (passive or with opt-in read-only BAR0 fuse/ARC2 probe)
 tt-top --once
-tt-top --json | jq '.cards[] | {ordinal, card_type, temp: .sensors.asic_temp_c, power_w: .sensors.power_w, hops: (.pcie.topology_hops | length)}'
+tt-top --bar0 --once
+tt-top --json | jq '.cards[] | {ordinal, card_type, tiles: (.harvesting.active_tiles // null), simplex: .simplex.veto_flags, temp: .sensors.asic_temp_c}'
 ```
 
 ---

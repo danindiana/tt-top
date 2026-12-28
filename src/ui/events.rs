@@ -25,7 +25,7 @@ fn render_health_audit(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) 
             "Card",
             "Thermal",
             "Power/TDP",
-            "VCore Rail",
+            "Simplex",
             "PCIe Link",
             "AER Errors",
             "FW Loaded",
@@ -48,7 +48,9 @@ fn render_health_audit(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) 
         .map(|card| {
             let temp_ok = card.sensors.temp_ratio() < 0.85;
             let pwr_ok = card.sensors.power_ratio() < 0.90;
-            let vcore_ok = card.sensors.vcore_ratio() < 0.98;
+            let simplex_ok = card.simplex.veto_flags.is_nominal();
+            let simplex_crit = card.simplex.veto_flags.has_thermal_crit()
+                || card.simplex.veto_flags.has_watchdog();
             let link_ok = !card.pcie.link_degraded;
             let aer_ok = card.pcie.aer.fatal_total == 0 && card.pcie.aer.nonfatal_total == 0;
             let fw_ok = card.firmware.fw_bundle_ver.is_some();
@@ -66,8 +68,8 @@ fn render_health_audit(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) 
                 }
             };
 
-            let all_ok = temp_ok && pwr_ok && vcore_ok && link_ok && aer_ok && fw_ok;
-            let critical = !temp_ok || !aer_ok;
+            let all_ok = temp_ok && pwr_ok && simplex_ok && link_ok && aer_ok && fw_ok;
+            let critical = !temp_ok || !aer_ok || simplex_crit;
             let overall = if all_ok {
                 Cell::from("✓ HEALTHY")
                     .style(Style::default().fg(theme.ok).add_modifier(Modifier::BOLD))
@@ -79,6 +81,18 @@ fn render_health_audit(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) 
                     .style(Style::default().fg(theme.warn).add_modifier(Modifier::BOLD))
             };
 
+            let simplex_cell = Cell::from(card.simplex.veto_flags.short_badge()).style(
+                Style::default()
+                    .fg(if simplex_ok {
+                        theme.ok
+                    } else if simplex_crit {
+                        theme.crit
+                    } else {
+                        theme.warn
+                    })
+                    .add_modifier(Modifier::BOLD),
+            );
+
             Row::new(vec![
                 Cell::from(format!("TT{} {}", card.ordinal, card.card_type)).style(
                     Style::default()
@@ -87,7 +101,7 @@ fn render_health_audit(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) 
                 ),
                 badge(temp_ok, "OK", "HOT", false),
                 badge(pwr_ok, "OK", "HIGH", true),
-                badge(vcore_ok, "OK", "PEAK", true),
+                simplex_cell,
                 badge(link_ok, "FULL", "DEGRADED", true),
                 badge(
                     aer_ok && card.pcie.aer.correctable_total == 0,

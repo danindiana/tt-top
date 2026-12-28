@@ -527,6 +527,18 @@ fn render_live_charts(
 
 fn render_card_identity_strip(frame: &mut Frame, area: Rect, card: &CardSnapshot, theme: &Theme) {
     let specs = card.arch_specs();
+    let simplex_color = if card.simplex.veto_flags.is_nominal() {
+        theme.ok
+    } else if card.simplex.veto_flags.has_thermal_crit() || card.simplex.veto_flags.has_watchdog() {
+        theme.crit
+    } else {
+        theme.warn
+    };
+    let arc2_tag = if card.arc2.active {
+        format!("ARC2:ON(hb={})", card.arc2.heartbeat)
+    } else {
+        "ARC2:idle".to_string()
+    };
     let lines = vec![
         Line::from(vec![
             Span::styled("Serial: ", theme.muted_style()),
@@ -546,11 +558,12 @@ fn render_card_identity_strip(frame: &mut Frame, area: Rect, card: &CardSnapshot
             Span::styled("Silicon: ", theme.muted_style()),
             Span::styled(
                 format!(
-                    "{} {} ({} Tensix cores, {:.0} MiB L1 SRAM, {} GB {})",
+                    "{} {} ({}t / {} RV32, {:.0} MiB L1, {} GB {})",
                     card.arch.as_str(),
                     card.card_type,
-                    specs.active_tensix_cores,
-                    specs.total_sram_mb(),
+                    card.active_tensix_cores(),
+                    card.active_rv32_cores(),
+                    (card.active_tensix_cores() * specs.sram_per_core_kb) as f64 / 1024.0,
                     specs.dram_gb,
                     specs.dram_type
                 ),
@@ -561,12 +574,17 @@ fn render_card_identity_strip(frame: &mut Frame, area: Rect, card: &CardSnapshot
             Span::styled("Firmware: ", theme.muted_style()),
             Span::styled(
                 format!(
-                    "Bundle {} │ ARC {} │ Flash {}",
+                    "SPI {} │ ARC {} │ {arc2_tag} │ Simplex: ",
                     card.firmware.fw_bundle_ver.as_deref().unwrap_or("N/A"),
                     card.firmware.arc_fw_ver.as_deref().unwrap_or("N/A"),
-                    card.firmware.ttflash_ver.as_deref().unwrap_or("N/A"),
                 ),
                 Style::default().fg(theme.accent_alt),
+            ),
+            Span::styled(
+                card.simplex.veto_flags.short_badge(),
+                Style::default()
+                    .fg(simplex_color)
+                    .add_modifier(Modifier::BOLD),
             ),
         ]),
         Line::from(vec![
@@ -643,6 +661,10 @@ fn render_active_processes_strip(frame: &mut Frame, area: Rect, app: &App, theme
                     .add_modifier(Modifier::BOLD),
             ),
             Span::styled(format!("[{cards_str}] "), Style::default().fg(theme.ok)),
+            Span::styled(
+                format!("{:<10} ", proc.runtime_stack.label()),
+                Style::default().fg(theme.title),
+            ),
             Span::styled(
                 format!("{:<9} ", proc.rss_human()),
                 Style::default().fg(theme.accent_alt),

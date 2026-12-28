@@ -1,9 +1,12 @@
 use chrono::Local;
 
 use super::types::{
-    AerCounters, CardSnapshot, ClockTelemetry, FirmwareInfo, FleetSnapshot, HostInfo, HostSensor,
-    KmdInfo, ListeningSocket, NetInterfaceInfo, NetworkTelemetry, PcieBar, PcieHop, PcieInfo,
-    ProcessInfo, SensorTelemetry, SiliconArch, compute_card_status,
+    AerCounters, Arc2ProbeStatus, Arc2SupervisorState, CardSnapshot, ClockTelemetry,
+    DamnedFwArtifact, DamnedFwStackInfo, FirmwareInfo, FleetSnapshot, GrayskullHarvestMap,
+    HostInfo, HostSensor, KmdInfo, ListeningSocket, NetInterfaceInfo, NetworkTelemetry, PcieBar,
+    PcieHop, PcieInfo, ProcessInfo, RuntimeStack, SensorTelemetry, SiliconArch,
+    SimplexBoardProfile, SimplexSource, SimplexStatus, SimplexVetoFlags, arc2_eval_simplex_step,
+    compute_card_status, decode_grayskull_harvesting_mask,
 };
 
 pub struct DemoCollector {
@@ -58,6 +61,60 @@ impl DemoCollector {
         let bh_curr = (bh_power / bh_vcore) * 1.04;
         let bh_aiclk = (1180.0 + 170.0 * bh_wave).round() as u32;
 
+        let e150_harvest = Some(decode_grayskull_harvesting_mask(0x0000_0000));
+        // e75 demo fuse mask: bits 8 & 9 -> physical NoC Y=1 and Y=11 harvested (96 active tiles)
+        let e75_harvest = Some(decode_grayskull_harvesting_mask(0x0000_0300));
+
+        let gs0_arc2 = Arc2SupervisorState {
+            probe_status: Arc2ProbeStatus::Active,
+            active: true,
+            heartbeat: 42_000 + (self.tick as u32) * 500,
+            telemetry_csm_addr: Some(0x1007_8B9C),
+            pr0_noc0_xy: Some((1, 1)),
+            temp_soft_limit_c: 72,
+            temp_hard_limit_c: 78,
+            power_soft_limit_w: 145,
+            live_temp_c: Some(gs0_temp),
+            live_power_w: Some(gs0_power.round() as u32),
+            live_vcore_mv: Some((gs0_vcore * 1000.0).round() as u32),
+            live_aiclk_mhz: Some(gs0_aiclk),
+            veto_flags: SimplexVetoFlags::from_bits(arc2_eval_simplex_step(
+                (gs0_temp * 16.0).round() as u32,
+                gs0_power.round() as u32,
+                72,
+                78,
+                145,
+                0,
+            )),
+            veto_events_total: 0,
+            board_profile: SimplexBoardProfile::GrayskullE150,
+        };
+
+        let gs1_arc2 = Arc2SupervisorState {
+            probe_status: Arc2ProbeStatus::Active,
+            active: true,
+            heartbeat: 38_500 + (self.tick as u32) * 500,
+            telemetry_csm_addr: Some(0x1007_8B9C),
+            pr0_noc0_xy: Some((1, 2)),
+            temp_soft_limit_c: 68,
+            temp_hard_limit_c: 74,
+            power_soft_limit_w: 50,
+            live_temp_c: Some(gs1_temp),
+            live_power_w: Some(gs1_power.round() as u32),
+            live_vcore_mv: Some((gs1_vcore * 1000.0).round() as u32),
+            live_aiclk_mhz: Some(gs1_aiclk),
+            veto_flags: SimplexVetoFlags::from_bits(arc2_eval_simplex_step(
+                (gs1_temp * 16.0).round() as u32,
+                gs1_power.round() as u32,
+                68,
+                74,
+                50,
+                0,
+            )),
+            veto_events_total: 0,
+            board_profile: SimplexBoardProfile::GrayskullE75,
+        };
+
         let cards = vec![
             build_demo_card(
                 0,
@@ -83,6 +140,9 @@ impl DemoCollector {
                     ttflash_ver: Some("0.3.2.0".into()),
                     ..Default::default()
                 },
+                e150_harvest,
+                gs0_arc2,
+                Some(42010),
                 vec![42010],
                 0x0000_00fc_c000_0000,
                 512 * 1024 * 1024,
@@ -112,6 +172,9 @@ impl DemoCollector {
                     ttflash_ver: Some("0.3.2.0".into()),
                     ..Default::default()
                 },
+                e75_harvest,
+                gs1_arc2,
+                Some(42010),
                 vec![42010],
                 0x0000_00fc_8000_0000,
                 512 * 1024 * 1024,
@@ -150,6 +213,12 @@ impl DemoCollector {
                     m3bl_fw_ver: Some("2.6.0.0".into()),
                     m3app_fw_ver: Some("5.11.0.0".into()),
                 },
+                None,
+                Arc2SupervisorState {
+                    probe_status: Arc2ProbeStatus::Unsupported,
+                    ..Default::default()
+                },
+                None,
                 vec![42188],
                 0x0000_00fd_0000_0000,
                 512 * 1024 * 1024,
@@ -178,6 +247,12 @@ impl DemoCollector {
                     m3app_fw_ver: Some("8.4.0.0".into()),
                     ..Default::default()
                 },
+                None,
+                Arc2SupervisorState {
+                    probe_status: Arc2ProbeStatus::Unsupported,
+                    ..Default::default()
+                },
+                None,
                 vec![42305],
                 0x0000_00fe_0000_0000,
                 1024 * 1024 * 1024,
@@ -190,16 +265,21 @@ impl DemoCollector {
                 pid: 42010,
                 uid: 1000,
                 user: "researcher".into(),
-                comm: "python3".into(),
-                cmdline: "python3 -m tt_metal.demos.llama3_8b --devices 0,1 --dtype bfp8 --batch 16".into(),
+                comm: "damned-loader".into(),
+                cmdline: "./bin/damned-loader --fw-dir build --cross-asic-cortical --waves 200 --guard 2009L-opt".into(),
                 state: "R (running)".into(),
-                threads: 24,
-                rss_kb: 4_820_400,
-                vmsize_kb: 18_400_000,
-                cpu_time_secs: 1420.5 + self.tick as f64 * 0.4,
+                threads: 6,
+                rss_kb: 184_320,
+                vmsize_kb: 1_540_000,
+                cpu_time_secs: 420.5 + self.tick as f64 * 0.4,
                 card_ordinals: vec![0, 1],
-                fd_count: 2,
-                watcher_files: vec!["tt-metal/generated/watcher/kernel_names.txt".into()],
+                fd_count: 4,
+                runtime_stack: RuntimeStack::DamnedFwNative,
+                watcher_files: vec![],
+                fw_artifacts: vec![
+                    "/tmp/tt_damned_hw_dev0.lock".into(),
+                    "/tmp/tt_damned_hw_dev1.lock".into(),
+                ],
             },
             ProcessInfo {
                 pid: 42188,
@@ -214,7 +294,9 @@ impl DemoCollector {
                 cpu_time_secs: 4890.2 + self.tick as f64 * 0.9,
                 card_ordinals: vec![2],
                 fd_count: 2,
+                runtime_stack: RuntimeStack::TtMetal,
                 watcher_files: vec!["tt-metal/generated/watcher/watcher.log".into()],
+                fw_artifacts: vec![],
             },
             ProcessInfo {
                 pid: 42305,
@@ -229,7 +311,9 @@ impl DemoCollector {
                 cpu_time_secs: 9120.0 + self.tick as f64 * 1.1,
                 card_ordinals: vec![3],
                 fd_count: 1,
+                runtime_stack: RuntimeStack::TtMetal,
                 watcher_files: vec![],
+                fw_artifacts: vec![],
             },
         ];
 
@@ -338,12 +422,79 @@ impl DemoCollector {
             .collect();
         let cpu_util_pct = per_cpu_util.iter().sum::<f64>() / per_cpu_util.len() as f64;
 
+        let damned_fw = DamnedFwStackInfo {
+            detected: true,
+            fw_dir: Some("damned-fw/build (simulated)".into()),
+            abi_version: Some("v50.0.0".into()),
+            shared_lib_present: true,
+            loader_present: true,
+            artifacts: vec![
+                DamnedFwArtifact {
+                    name: "BRISC".into(),
+                    target: "NoC0 Data / L1".into(),
+                    filename: "damned_brisc_fw.bin".into(),
+                    size_bytes: 27_492,
+                    budget_bytes: 28 * 1024,
+                    within_budget: true,
+                },
+                DamnedFwArtifact {
+                    name: "NCRISC".into(),
+                    target: "NoC1 Ctrl / 16KB IRAM".into(),
+                    filename: "damned_ncrisc_fw.bin".into(),
+                    size_bytes: 7_156,
+                    budget_bytes: 14 * 1024,
+                    within_budget: true,
+                },
+                DamnedFwArtifact {
+                    name: "TRISC0".into(),
+                    target: "STDP Stage 0 / L1".into(),
+                    filename: "damned_trisc0_fw.bin".into(),
+                    size_bytes: 1_212,
+                    budget_bytes: 4 * 1024,
+                    within_budget: true,
+                },
+                DamnedFwArtifact {
+                    name: "TRISC1".into(),
+                    target: "STDP Stage 1 / L1".into(),
+                    filename: "damned_trisc1_fw.bin".into(),
+                    size_bytes: 1_800,
+                    budget_bytes: 4 * 1024,
+                    within_budget: true,
+                },
+                DamnedFwArtifact {
+                    name: "TRISC2".into(),
+                    target: "STDP/Homeo / L1".into(),
+                    filename: "damned_trisc2_fw.bin".into(),
+                    size_bytes: 1_624,
+                    budget_bytes: 4 * 1024,
+                    within_budget: true,
+                },
+                DamnedFwArtifact {
+                    name: "SFPU".into(),
+                    target: "64-Lane SFPU / TRISC2".into(),
+                    filename: "damned_sfpu_trisc2.bin".into(),
+                    size_bytes: 628,
+                    budget_bytes: 4 * 1024,
+                    within_budget: true,
+                },
+                DamnedFwArtifact {
+                    name: "ARC2".into(),
+                    target: "Simplex Gov / 4KB ICCM".into(),
+                    filename: "damned_arc2_supervisor.bin".into(),
+                    size_bytes: 624,
+                    budget_bytes: 4 * 1024,
+                    within_budget: true,
+                },
+            ],
+        };
+
         FleetSnapshot {
             timestamp: Local::now(),
             demo_mode: true,
+            bar0_probe_enabled: true,
             host: HostInfo {
                 hostname: "tt-lab-sim01".into(),
-                kernel: "6.8.0-149-generic".into(),
+                kernel: "6.8.0-163-generic".into(),
                 uptime_secs: 184_320.0 + self.tick as f64 * 0.5,
                 load_avg: (3.42, 2.89, 2.54),
                 mem_total_mb: 131_072,
@@ -376,16 +527,19 @@ impl DemoCollector {
             network,
             kmd: KmdInfo {
                 loaded: true,
-                version: "1.33".into(),
+                version: "1.33-p2p".into(),
                 initstate: "simulated".into(),
                 refcnt: 4,
                 coresize_bytes: 98_304,
-                srcversion: "BE88E2C817E0BA4136290AA".into(),
+                srcversion: "BD51E8697D85DADBFAF6776".into(),
                 taint: "O".into(),
+                p2p_dmabuf_capable: true,
+                active_overrides: vec![],
                 parameters: vec![
                     ("aiclk_fmax_override".into(), "0".into()),
                     ("aiclk_ppm_en".into(), "Y".into()),
                     ("arc_fw_init".into(), "Y".into()),
+                    ("arc_fw_override".into(), "N".into()),
                     ("arc_fw_stage2_init".into(), "Y".into()),
                     ("auto_reset_timeout".into(), "10".into()),
                     ("axiclk_override".into(), "0".into()),
@@ -398,6 +552,7 @@ impl DemoCollector {
                     ("watchdog_fw_en".into(), "Y".into()),
                 ],
             },
+            damned_fw,
             cards,
             processes,
             total_power_w,
@@ -425,6 +580,9 @@ fn build_demo_card(
     sensor_vals: (f64, f64, f64, f64, f64, f64, f64, f64),
     clock_vals: (u32, u32, u32, u32),
     firmware: FirmwareInfo,
+    harvesting: Option<GrayskullHarvestMap>,
+    arc2: Arc2SupervisorState,
+    flock_holder_pid: Option<u32>,
     attached_pids: Vec<u32>,
     bar0_start: u64,
     bar0_size: u64,
@@ -500,6 +658,37 @@ fn build_demo_card(
     };
 
     let status = compute_card_status(&sensors, &pcie, &clocks, &attached_pids);
+    let specs = arch.specs(card_type);
+    let profile = SimplexBoardProfile::from_card(arch, card_type);
+    let simplex = if arc2.active {
+        SimplexStatus {
+            profile: arc2.board_profile,
+            source: SimplexSource::Arc2Hardware,
+            temp_soft_limit_c: arc2.temp_soft_limit_c,
+            temp_hard_limit_c: arc2.temp_hard_limit_c,
+            power_soft_limit_w: arc2.power_soft_limit_w,
+            veto_flags: arc2.veto_flags,
+            veto_events_total: arc2.veto_events_total,
+        }
+    } else {
+        let flags = arc2_eval_simplex_step(
+            (sensor_vals.0 * 16.0).round() as u32,
+            sensor_vals.2.round() as u32,
+            specs.simplex_temp_warn_c,
+            specs.simplex_temp_crit_c,
+            specs.simplex_power_cap_w,
+            0,
+        );
+        SimplexStatus {
+            profile,
+            source: SimplexSource::PassiveGuard,
+            temp_soft_limit_c: specs.simplex_temp_warn_c,
+            temp_hard_limit_c: specs.simplex_temp_crit_c,
+            power_soft_limit_w: specs.simplex_power_cap_w,
+            veto_flags: SimplexVetoFlags::from_bits(flags),
+            veto_events_total: 0,
+        }
+    };
 
     let mut raw_sysfs_attrs = vec![
         ("tt_aiclk".into(), clock_vals.0.to_string()),
@@ -525,6 +714,11 @@ fn build_demo_card(
         clocks,
         sensors,
         firmware,
+        harvesting,
+        arc2,
+        simplex,
+        flock_file_present: flock_holder_pid.is_some(),
+        flock_holder_pid,
         pcie,
         status,
         attached_pids,

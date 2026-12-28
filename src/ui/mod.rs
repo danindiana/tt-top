@@ -95,6 +95,14 @@ fn render_header(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
                 .bg(theme.warn)
                 .add_modifier(Modifier::BOLD),
         )
+    } else if snap.bar0_probe_enabled {
+        Span::styled(
+            " LIVE+BAR0 ",
+            Style::default()
+                .fg(theme.bg)
+                .bg(theme.accent_alt)
+                .add_modifier(Modifier::BOLD),
+        )
     } else {
         Span::styled(
             " LIVE ",

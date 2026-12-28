@@ -25,6 +25,14 @@ pub struct Cli {
     #[arg(short, long)]
     pub demo: bool,
 
+    /// Opt-in read-only PCIe BAR0 CSM probe on idle Grayskull cards (harvesting fuses + ARC2 Simplex block)
+    #[arg(long)]
+    pub bar0: bool,
+
+    /// Optional path to tt-damned-fw repo or build/ directory for Tier-2 firmware binary & budget inspection
+    #[arg(long, value_name = "DIR")]
+    pub fw_dir: Option<PathBuf>,
+
     /// Print a utilitarian one-shot hardware telemetry summary table and exit
     #[arg(long, conflicts_with = "json")]
     pub once: bool,
@@ -76,9 +84,23 @@ pub fn print_themes_list() {
 
 pub fn format_once_report(snap: &FleetSnapshot) -> String {
     let mut out = String::new();
-    let mode = if snap.demo_mode { "DEMO" } else { "LIVE" };
+    let mode = if snap.demo_mode {
+        "DEMO"
+    } else if snap.bar0_probe_enabled {
+        "LIVE+BAR0"
+    } else {
+        "LIVE"
+    };
     let kmd = if snap.kmd.loaded {
-        format!("tt-kmd v{} ({})", snap.kmd.version, snap.kmd.initstate)
+        let p2p = if snap.kmd.p2p_dmabuf_capable {
+            " [P2P/dma-buf]"
+        } else {
+            ""
+        };
+        format!(
+            "tt-kmd v{}{} ({})",
+            snap.kmd.version, p2p, snap.kmd.initstate
+        )
     } else {
         "tt-kmd not loaded".into()
     };
@@ -92,15 +114,38 @@ pub fn format_once_report(snap: &FleetSnapshot) -> String {
         kmd,
         snap.timestamp.format("%Y-%m-%d %H:%M:%S")
     ));
+    let total_tiles: usize = snap.cards.iter().map(|c| c.active_tensix_cores()).sum();
+    let total_rv32: usize = snap.cards.iter().map(|c| c.active_rv32_cores()).sum();
     out.push_str(&format!(
-        "Fleet: {} card(s) | Total Power: {:.1}W / {:.0}W | Peak ASIC Temp: {:.1}°C | Active Procs: {}\n",
+        "Fleet: {} card(s) ({} Tensix / {} RV32) | Total Power: {:.1}W / {:.0}W | Peak ASIC Temp: {:.1}°C | Active Procs: {}\n",
         snap.cards.len(),
+        total_tiles,
+        total_rv32,
         snap.total_power_w,
         snap.total_power_max_w,
         snap.peak_temp_c,
         snap.processes.len()
     ));
-    out.push_str(&"─".repeat(118));
+    if snap.damned_fw.detected {
+        let ok_bins = snap
+            .damned_fw
+            .artifacts
+            .iter()
+            .filter(|a| a.within_budget)
+            .count();
+        out.push_str(&format!(
+            "Tier-2 FW: tt-damned-fw {} | {}/{} images within SRAM/IRAM/ICCM budget | libdamned_fw.so: {}\n",
+            snap.damned_fw.abi_version.as_deref().unwrap_or("detected"),
+            ok_bins,
+            snap.damned_fw.artifacts.len(),
+            if snap.damned_fw.shared_lib_present {
+                "yes"
+            } else {
+                "no"
+            }
+        ));
+    }
+    out.push_str(&"─".repeat(124));
     out.push('\n');
 
     if snap.cards.is_empty() {
@@ -125,7 +170,7 @@ pub fn format_once_report(snap: &FleetSnapshot) -> String {
         "PCIE LINK",
         "BDF"
     ));
-    out.push_str(&"─".repeat(118));
+    out.push_str(&"─".repeat(124));
     out.push('\n');
 
     for c in &snap.cards {
@@ -174,20 +219,38 @@ pub fn format_once_report(snap: &FleetSnapshot) -> String {
             link,
             c.pcie.bdf
         ));
+        let harvest_str = if let Some(ref h) = c.harvesting {
+            format!(
+                "{}t/{} RV32 (fuse 0x{:x})",
+                h.active_tiles, h.active_rv32_cores, h.raw_fuse_mask
+            )
+        } else {
+            format!(
+                "{}t/{} RV32",
+                c.active_tensix_cores(),
+                c.active_rv32_cores()
+            )
+        };
+        let arc2_str = if c.arc2.active {
+            format!("ARC2:ACTIVE(hb={})", c.arc2.heartbeat)
+        } else {
+            format!("ARC2:{}", c.arc2.probe_status.label())
+        };
         out.push_str(&format!(
-            "      Serial: {} | FW Bundle: {} | ARC FW: {} | AER Errs: {} | Max Link: {} ({:.1}/{:.1} GB/s)\n",
+            "      Serial: {} | FW: {} (ARC {}) | {} | Simplex: {} [{}] | {} | AER: {}\n",
             c.serial,
             c.firmware.fw_bundle_ver.as_deref().unwrap_or("N/A"),
             c.firmware.arc_fw_ver.as_deref().unwrap_or("N/A"),
+            harvest_str,
+            c.simplex.veto_flags.short_badge(),
+            c.simplex.source.label(),
+            arc2_str,
             c.pcie.aer.total_errors(),
-            c.pcie.max_link_summary(),
-            c.pcie.current_bw_gbs,
-            c.pcie.max_bw_gbs
         ));
     }
 
     if !snap.processes.is_empty() {
-        out.push_str(&"─".repeat(118));
+        out.push_str(&"─".repeat(124));
         out.push('\n');
         out.push_str("Active Processes:\n");
         for p in &snap.processes {
@@ -198,9 +261,10 @@ pub fn format_once_report(snap: &FleetSnapshot) -> String {
                 .collect::<Vec<_>>()
                 .join(",");
             out.push_str(&format!(
-                "  PID {:<7} user={:<10} cards=[{:<7}] rss={:<10} cmd={}\n",
+                "  PID {:<7} user={:<10} stack={:<10} cards=[{:<7}] rss={:<10} cmd={}\n",
                 p.pid,
                 p.user,
+                p.runtime_stack.label(),
                 cards,
                 p.rss_human(),
                 p.cmdline

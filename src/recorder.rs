@@ -36,7 +36,7 @@ impl FlightRecorder {
         if !exists {
             writeln!(
                 writer,
-                "timestamp,ordinal,card_type,arch,status,asic_temp_c,power_w,power_max_w,current_a,vcore_v,aiclk_mhz,pcie_gen,pcie_width,pcie_degraded,aer_errors,tensix_avg_pct,session_wh,host_cpu_pct,net_rx_mbps,net_tx_mbps"
+                "timestamp,ordinal,card_type,arch,status,asic_temp_c,power_w,power_max_w,current_a,vcore_v,aiclk_mhz,pcie_gen,pcie_width,pcie_degraded,aer_errors,tensix_avg_pct,session_wh,host_cpu_pct,net_rx_mbps,net_tx_mbps,active_tensix,simplex_veto,arc2_active"
             )?;
             writer.flush()?;
         }
@@ -81,7 +81,7 @@ impl FlightRecorder {
             let wh = finite_or_zero(energy_wh.get(&card.ordinal).copied().unwrap_or(0.0));
             writeln!(
                 self.writer,
-                "{},{},{},{},{},{:.2},{:.2},{:.2},{:.2},{:.4},{},{},{},{},{},{:.2},{:.5},{:.1},{:.3},{:.3}",
+                "{},{},{},{},{},{:.2},{:.2},{:.2},{:.2},{:.4},{},{},{},{},{},{:.2},{:.5},{:.1},{:.3},{:.3},{},{},{}",
                 csv_cell(&ts),
                 card.ordinal,
                 csv_cell(&card.card_type),
@@ -102,6 +102,9 @@ impl FlightRecorder {
                 host_cpu,
                 net_rx_mbps,
                 net_tx_mbps,
+                card.active_tensix_cores(),
+                card.simplex.veto_flags.bits(),
+                if card.arc2.active { 1 } else { 0 },
             )?;
             self.rows_written += 1;
         }

@@ -127,6 +127,8 @@ pub struct App {
     warned_degraded_cards: HashSet<u32>,
     warned_hot_cards: HashSet<u32>,
     prev_aer_totals: HashMap<u32, u64>,
+    prev_simplex_veto: HashMap<u32, u32>,
+    prev_arc2_active: HashMap<u32, bool>,
 }
 
 impl App {
@@ -193,18 +195,34 @@ impl App {
             warned_degraded_cards: HashSet::new(),
             warned_hot_cards: HashSet::new(),
             prev_aer_totals: HashMap::new(),
+            prev_simplex_veto: HashMap::new(),
+            prev_arc2_active: HashMap::new(),
         };
 
         let mode_label = if app.snapshot.demo_mode {
             "SIMULATED DEMO FLEET"
+        } else if app.snapshot.bar0_probe_enabled {
+            "LIVE SYSFS/HWMON + RO-BAR0"
         } else {
             "LIVE SYSFS/HWMON"
+        };
+        let fw_note = if app.snapshot.damned_fw.detected {
+            format!(
+                ", damned-fw {}",
+                app.snapshot
+                    .damned_fw
+                    .abi_version
+                    .as_deref()
+                    .unwrap_or("detected")
+            )
+        } else {
+            String::new()
         };
         app.push_event(
             None,
             EventSeverity::Info,
             format!(
-                "tt-top v{} started in {} mode — {} card(s), tt-kmd {}, refresh {}",
+                "tt-top v{} started in {} mode — {} card(s), tt-kmd {}{}, refresh {}",
                 env!("CARGO_PKG_VERSION"),
                 mode_label,
                 app.snapshot.cards.len(),
@@ -213,9 +231,25 @@ impl App {
                 } else {
                     "not loaded"
                 },
+                fw_note,
                 app.refresh_rate_label()
             ),
         );
+        if !app.snapshot.kmd.active_overrides.is_empty() {
+            let ovr = app
+                .snapshot
+                .kmd
+                .active_overrides
+                .iter()
+                .map(|(k, v)| format!("{k}={v}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            app.push_event(
+                None,
+                EventSeverity::Warn,
+                format!("tt-kmd active firmware/hardware overrides: {ovr}"),
+            );
+        }
 
         app.clamp_selections();
         app.ingest_snapshot();
@@ -462,6 +496,62 @@ impl App {
                 );
             }
             self.prev_aer_totals.insert(card.ordinal, aer_total);
+
+            // Simplex guardrail veto state transitions (ARC2 HW or passive bit-exact evaluator)
+            let cur_veto = card.simplex.veto_flags.bits();
+            let prev_veto = self
+                .prev_simplex_veto
+                .insert(card.ordinal, cur_veto)
+                .unwrap_or(0);
+            if cur_veto != prev_veto {
+                if cur_veto == 0 {
+                    self.push_event(
+                        Some(card.ordinal),
+                        EventSeverity::Info,
+                        format!(
+                            "Card {} ({}) Simplex guardrail cleared -> NOMINAL [{}]",
+                            card.ordinal,
+                            card.card_type,
+                            card.simplex.source.label()
+                        ),
+                    );
+                } else {
+                    let sev = if card.simplex.veto_flags.has_thermal_crit()
+                        || card.simplex.veto_flags.has_watchdog()
+                    {
+                        EventSeverity::Crit
+                    } else {
+                        EventSeverity::Warn
+                    };
+                    self.push_event(
+                        Some(card.ordinal),
+                        sev,
+                        format!(
+                            "Card {} ({}) Simplex guardrail active: {} [{}]",
+                            card.ordinal,
+                            card.card_type,
+                            card.simplex.veto_flags.detail_list(),
+                            card.simplex.source.label()
+                        ),
+                    );
+                }
+            }
+
+            // ARC2 clean-room supervisor activation transitions
+            let prev_arc2 = self.prev_arc2_active.insert(card.ordinal, card.arc2.active);
+            if card.arc2.active && prev_arc2 != Some(true) {
+                self.push_event(
+                    Some(card.ordinal),
+                    EventSeverity::Info,
+                    format!(
+                        "Card {} ({}) ARC2 clean-room supervisor active (CSM 0x1FEF0000, profile={}, hb={})",
+                        card.ordinal,
+                        card.card_type,
+                        card.arc2.board_profile.label(),
+                        card.arc2.heartbeat
+                    ),
+                );
+            }
         }
 
         // Track process attach / detach

@@ -5,10 +5,15 @@ use std::time::Instant;
 
 use chrono::Local;
 
+use super::CollectorOptions;
+use super::bar0::probe_grayskull_bar0_readonly;
+use super::firmware::{discover_damned_fw_stack, scan_damned_hw_locks};
 use super::types::{
-    AerCounters, CardSnapshot, ClockTelemetry, FirmwareInfo, FleetSnapshot, HostInfo, HostSensor,
+    AerCounters, Arc2ProbeStatus, Arc2SupervisorState, CardSnapshot, ClockTelemetry,
+    DamnedFwStackInfo, FirmwareInfo, FleetSnapshot, GrayskullHarvestMap, HostInfo, HostSensor,
     KmdInfo, ListeningSocket, NetInterfaceInfo, NetworkTelemetry, PcieBar, PcieHop, PcieInfo,
-    ProcessInfo, SensorTelemetry, SiliconArch, compute_card_status,
+    ProcessInfo, RuntimeStack, SensorTelemetry, SiliconArch, SimplexBoardProfile, SimplexSource,
+    SimplexStatus, SimplexVetoFlags, arc2_eval_simplex_step, compute_card_status,
     pcie_speed_to_gen_and_gbs_per_lane,
 };
 
@@ -38,11 +43,16 @@ struct DiskSample {
 }
 
 pub struct SysfsCollector {
+    options: CollectorOptions,
     prev_irq_counts: HashMap<u32, (u64, Instant)>,
     prev_cpu_total: Option<CpuSample>,
     prev_per_cpu: Vec<CpuSample>,
     prev_net: HashMap<String, NetSample>,
     prev_disk: Option<DiskSample>,
+    prev_simplex_flags: HashMap<u32, (u32, u32)>,
+    cached_harvesting: HashMap<u32, GrayskullHarvestMap>,
+    cached_arc2: HashMap<u32, (Instant, Arc2SupervisorState)>,
+    damned_fw_cache: Option<(Instant, DamnedFwStackInfo)>,
     uid_map: HashMap<u32, String>,
 }
 
@@ -54,12 +64,21 @@ impl Default for SysfsCollector {
 
 impl SysfsCollector {
     pub fn new() -> Self {
+        Self::with_options(CollectorOptions::default())
+    }
+
+    pub fn with_options(options: CollectorOptions) -> Self {
         Self {
+            options,
             prev_irq_counts: HashMap::new(),
             prev_cpu_total: None,
             prev_per_cpu: Vec::new(),
             prev_net: HashMap::new(),
             prev_disk: None,
+            prev_simplex_flags: HashMap::new(),
+            cached_harvesting: HashMap::new(),
+            cached_arc2: HashMap::new(),
+            damned_fw_cache: None,
             uid_map: load_uid_map(),
         }
     }
@@ -105,9 +124,25 @@ impl SysfsCollector {
         let mut card_entries = discover_sysfs_cards();
         card_entries.sort_by_key(|(ord, _)| *ord);
 
+        let ordinals: Vec<u32> = card_entries.iter().map(|(ord, _)| *ord).collect();
+        let flock_state = scan_damned_hw_locks(&ordinals);
+
+        // Refresh on-disk damned-fw stack metadata at most once every 5 seconds
+        let damned_fw = match &self.damned_fw_cache {
+            Some((ts, info)) if now.duration_since(*ts).as_secs() < 5 => info.clone(),
+            _ => {
+                let info = discover_damned_fw_stack(self.options.fw_dir.as_deref());
+                self.damned_fw_cache = Some((now, info.clone()));
+                info
+            }
+        };
+
         let mut cards = Vec::with_capacity(card_entries.len());
         for (ordinal, class_path) in card_entries {
             let attached_pids = pid_by_card.remove(&ordinal).unwrap_or_default();
+            let flock_entry = flock_state.get(&ordinal).copied();
+            let flock_file_present = flock_entry.is_some();
+            let flock_holder_pid = flock_entry.flatten();
             let card = self.read_card(
                 ordinal,
                 &class_path,
@@ -115,6 +150,8 @@ impl SysfsCollector {
                 &nic_paths,
                 now,
                 attached_pids,
+                flock_file_present,
+                flock_holder_pid,
             );
             cards.push(card);
         }
@@ -129,9 +166,11 @@ impl SysfsCollector {
         FleetSnapshot {
             timestamp: Local::now(),
             demo_mode: false,
+            bar0_probe_enabled: self.options.bar0_probe,
             host,
             network,
             kmd,
+            damned_fw,
             cards,
             processes,
             total_power_w,
@@ -140,6 +179,7 @@ impl SysfsCollector {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn read_card(
         &mut self,
         ordinal: u32,
@@ -148,6 +188,8 @@ impl SysfsCollector {
         nic_paths: &[(String, String)],
         now: Instant,
         attached_pids: Vec<u32>,
+        flock_file_present: bool,
+        flock_holder_pid: Option<u32>,
     ) -> CardSnapshot {
         let dev_major_minor = read_trimmed(&class_path.join("dev")).unwrap_or_else(|| "N/A".into());
         let dev_path = format!("/dev/tenstorrent/{ordinal}");
@@ -233,6 +275,138 @@ impl SysfsCollector {
             nominal_max_aiclk_mhz: specs.nominal_max_aiclk_mhz,
         };
 
+        // Optional, strictly read-only BAR0 CSM probe (Grayskull only; disabled by default).
+        // Rate-limited to once every 2s per card so high-Hz UI polling (up to 20Hz) avoids
+        // repeated /dev/tenstorrent/N open/release transitions.
+        let (harvesting, arc2) = if self.options.bar0_probe {
+            if arch == SiliconArch::Grayskull {
+                let busy = !attached_pids.is_empty() || flock_holder_pid.is_some();
+                if busy {
+                    (
+                        self.cached_harvesting.get(&ordinal).cloned(),
+                        Arc2SupervisorState {
+                            probe_status: Arc2ProbeStatus::SkippedBusy,
+                            ..Default::default()
+                        },
+                    )
+                } else {
+                    let cached_fresh = self
+                        .cached_arc2
+                        .get(&ordinal)
+                        .filter(|(ts, _)| now.duration_since(*ts).as_secs() < 2)
+                        .map(|(_, st)| st.clone());
+                    if let Some(st) = cached_fresh {
+                        (self.cached_harvesting.get(&ordinal).cloned(), st)
+                    } else {
+                        let res = probe_grayskull_bar0_readonly(ordinal, false, false);
+                        if let Some(ref h) = res.harvesting {
+                            self.cached_harvesting.insert(ordinal, h.clone());
+                        }
+                        self.cached_arc2.insert(ordinal, (now, res.arc2.clone()));
+                        (
+                            res.harvesting
+                                .or_else(|| self.cached_harvesting.get(&ordinal).cloned()),
+                            res.arc2,
+                        )
+                    }
+                }
+            } else {
+                (
+                    None,
+                    Arc2SupervisorState {
+                        probe_status: Arc2ProbeStatus::Unsupported,
+                        ..Default::default()
+                    },
+                )
+            }
+        } else {
+            (
+                self.cached_harvesting.get(&ordinal).cloned(),
+                Arc2SupervisorState {
+                    probe_status: if arch == SiliconArch::Grayskull {
+                        Arc2ProbeStatus::Disabled
+                    } else {
+                        Arc2ProbeStatus::Unsupported
+                    },
+                    ..Default::default()
+                },
+            )
+        };
+
+        // Evaluate hysteresis-latched Simplex thermal/power guardrail (ARC2 HW when active,
+        // otherwise exact bit-equivalent passive emulator matching `damned_arc2_supervisor.c`).
+        let profile = SimplexBoardProfile::from_card(arch, &card_type);
+        let simplex = if arc2.active {
+            SimplexStatus {
+                profile: if arc2.board_profile != SimplexBoardProfile::Generic {
+                    arc2.board_profile
+                } else {
+                    profile
+                },
+                source: SimplexSource::Arc2Hardware,
+                temp_soft_limit_c: if arc2.temp_soft_limit_c > 0 {
+                    arc2.temp_soft_limit_c
+                } else {
+                    specs.simplex_temp_warn_c
+                },
+                temp_hard_limit_c: if arc2.temp_hard_limit_c > 0 {
+                    arc2.temp_hard_limit_c
+                } else {
+                    specs.simplex_temp_crit_c
+                },
+                power_soft_limit_w: if arc2.power_soft_limit_w > 0 {
+                    arc2.power_soft_limit_w
+                } else {
+                    specs.simplex_power_cap_w
+                },
+                veto_flags: arc2.veto_flags,
+                veto_events_total: arc2.veto_events_total,
+            }
+        } else {
+            let temp_c = sensors
+                .asic_temp_c
+                .filter(|v| v.is_finite())
+                .unwrap_or(0.0)
+                .clamp(0.0, 4000.0);
+            let raw_temp_q4 = ((temp_c * 16.0).round() as u32).min(0xFFFF);
+            let power_w = sensors
+                .power_w
+                .filter(|v| v.is_finite())
+                .unwrap_or(0.0)
+                .clamp(0.0, 100_000.0)
+                .round() as u32;
+            let (prev_flags, prev_events) = self
+                .prev_simplex_flags
+                .get(&ordinal)
+                .copied()
+                .unwrap_or((0, 0));
+            let next_flags = arc2_eval_simplex_step(
+                raw_temp_q4,
+                power_w,
+                specs.simplex_temp_warn_c,
+                specs.simplex_temp_crit_c,
+                specs.simplex_power_cap_w,
+                prev_flags,
+            );
+            let next_events =
+                if next_flags != SimplexVetoFlags::NONE && prev_flags == SimplexVetoFlags::NONE {
+                    prev_events.saturating_add(1)
+                } else {
+                    prev_events
+                };
+            self.prev_simplex_flags
+                .insert(ordinal, (next_flags, next_events));
+            SimplexStatus {
+                profile,
+                source: SimplexSource::PassiveGuard,
+                temp_soft_limit_c: specs.simplex_temp_warn_c,
+                temp_hard_limit_c: specs.simplex_temp_crit_c,
+                power_soft_limit_w: specs.simplex_power_cap_w,
+                veto_flags: SimplexVetoFlags::from_bits(next_flags),
+                veto_events_total: next_events,
+            }
+        };
+
         let status = compute_card_status(&sensors, &pcie, &clocks, &attached_pids);
 
         CardSnapshot {
@@ -245,6 +419,11 @@ impl SysfsCollector {
             clocks,
             sensors,
             firmware,
+            harvesting,
+            arc2,
+            simplex,
+            flock_file_present,
+            flock_holder_pid,
             pcie,
             status,
             attached_pids,
@@ -533,16 +712,47 @@ fn read_kmd_info() -> KmdInfo {
         parameters = map.into_iter().collect();
     }
 
+    let version = read_trimmed(&root.join("version")).unwrap_or_else(|| "unknown".into());
+    let p2p_dmabuf_capable = version.to_ascii_lowercase().contains("p2p");
+    let active_overrides = detect_kmd_active_overrides(&parameters);
+
     KmdInfo {
         loaded: true,
-        version: read_trimmed(&root.join("version")).unwrap_or_else(|| "unknown".into()),
+        version,
         initstate: read_trimmed(&root.join("initstate")).unwrap_or_else(|| "unknown".into()),
         refcnt: read_i32(&root.join("refcnt")).unwrap_or(0) as i64,
         coresize_bytes: read_u64(&root.join("coresize")).unwrap_or(0),
         srcversion: read_trimmed(&root.join("srcversion")).unwrap_or_default(),
         taint: read_trimmed(&root.join("taint")).unwrap_or_default(),
+        p2p_dmabuf_capable,
+        active_overrides,
         parameters,
     }
+}
+
+/// Identifies non-default firmware/clock/harvesting override parameters in `tt-kmd`.
+pub fn detect_kmd_active_overrides(parameters: &[(String, String)]) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for (k, v) in parameters {
+        let is_active = match k.as_str() {
+            "arc_fw_override" | "watchdog_fw_override" | "smbus_fw_override" | "ddr_test_mode" => {
+                v == "Y" || v == "1"
+            }
+            "aiclk_fmax_override"
+            | "axiclk_override"
+            | "ddr_frequency_override"
+            | "arc_fw_feat_dis_override" => v != "0" && !v.is_empty(),
+            "tensix_harvest_override" => v != "4294967295" && v != "0xffffffff" && !v.is_empty(),
+            "aiclk_ppm_en" | "watchdog_fw_en" | "smbus_fw_en" | "ddr_train_en" => {
+                v == "N" || v == "0"
+            }
+            _ => false,
+        };
+        if is_active {
+            out.push((k.clone(), v.clone()));
+        }
+    }
+    out
 }
 
 type SocketOwnerMap = HashMap<u64, (u32, String, bool)>;
@@ -570,6 +780,7 @@ fn scan_tenstorrent_processes(
         let mut card_ordinals = Vec::new();
         let mut fd_count = 0usize;
         let mut watcher_files = Vec::new();
+        let mut fw_artifacts = Vec::new();
         let mut proc_socket_inodes = Vec::new();
 
         for fd_entry in fds.flatten() {
@@ -588,6 +799,17 @@ fn scan_tenstorrent_processes(
                     && let Ok(inode) = rest.parse::<u64>()
                 {
                     proc_socket_inodes.push(inode);
+                } else if target_str.contains("tt_damned_hw")
+                    || target_str.contains("damned_brisc")
+                    || target_str.contains("damned_ncrisc")
+                    || target_str.contains("damned_arc2")
+                    || target_str.contains("libdamned_fw")
+                {
+                    let clean = sanitize_display(&target_str);
+                    if !clean.is_empty() && !fw_artifacts.contains(&clean) && fw_artifacts.len() < 4
+                    {
+                        fw_artifacts.push(clean);
+                    }
                 } else if target_str.contains("watcher")
                     || target_str.contains("tt-metal")
                     || target_str.contains("tt_metal")
@@ -641,6 +863,7 @@ fn scan_tenstorrent_processes(
             .get(&uid)
             .cloned()
             .unwrap_or_else(|| uid.to_string());
+        let runtime_stack = classify_runtime_stack(&comm, &cmdline, &watcher_files, &fw_artifacts);
 
         procs.push(ProcessInfo {
             pid,
@@ -655,12 +878,50 @@ fn scan_tenstorrent_processes(
             cpu_time_secs,
             card_ordinals,
             fd_count,
+            runtime_stack,
             watcher_files,
+            fw_artifacts,
         });
     }
 
     procs.sort_by_key(|p| p.pid);
     (procs, socket_owners)
+}
+
+pub fn classify_runtime_stack(
+    comm: &str,
+    cmdline: &str,
+    watcher_files: &[String],
+    fw_artifacts: &[String],
+) -> RuntimeStack {
+    let lower_cmd = cmdline.to_ascii_lowercase();
+    let lower_comm = comm.to_ascii_lowercase();
+    if !fw_artifacts.is_empty()
+        || lower_comm.contains("damned")
+        || lower_cmd.contains("damned-loader")
+        || lower_cmd.contains("damned_fw")
+        || lower_cmd.contains("damned-fw")
+        || lower_cmd.contains("tt-damned")
+        || lower_cmd.contains("native-fw")
+    {
+        RuntimeStack::DamnedFwNative
+    } else if !watcher_files.is_empty()
+        || lower_cmd.contains("tt_metal")
+        || lower_cmd.contains("tt-metal")
+        || lower_cmd.contains("ttnn")
+        || lower_cmd.contains("vllm-tt")
+        || lower_comm.contains("ttnn")
+    {
+        RuntimeStack::TtMetal
+    } else if lower_comm.contains("tt-smi")
+        || lower_comm.contains("tt-flash")
+        || lower_cmd.contains("tt_smi")
+        || lower_cmd.contains("luwen")
+    {
+        RuntimeStack::TtSmiUmd
+    } else {
+        RuntimeStack::Custom
+    }
 }
 
 fn parse_proc_status(content: &str) -> (u32, String, u32, u64, u64) {

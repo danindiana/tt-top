@@ -5,7 +5,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Gauge, Paragraph, Sparkline};
 
 use crate::app::App;
-use crate::telemetry::types::{CardSnapshot, TensixCoreGrid, safe_unit_ratio};
+use crate::telemetry::types::{CardSnapshot, SiliconArch, TensixCoreGrid, safe_unit_ratio};
 use crate::theme::Theme;
 use crate::ui::panel_block;
 
@@ -58,7 +58,6 @@ fn render_core_matrix(
     app: &App,
     theme: &Theme,
 ) {
-    let specs = card.arch_specs();
     let mode_tag = if app.snapshot.demo_mode {
         "Simulated Per-Core Dispatch"
     } else {
@@ -86,11 +85,12 @@ fn render_core_matrix(
 
     let block = panel_block(
         format!(
-            "TT{} {} ({}) — {} Tensix Core Squares [{} │ v: % │ g: size] — {}",
+            "TT{} {} ({}) — {} Tensix Core Squares ({} RV32) [{} │ v: % │ g: size] — {}",
             card.ordinal,
             card.card_type,
             card.arch.as_str(),
-            specs.active_tensix_cores,
+            card.active_tensix_cores(),
+            card.active_rv32_cores(),
             tile_label,
             mode_tag
         ),
@@ -111,14 +111,16 @@ fn render_core_matrix(
         // Compact mode: 2-wide x 1-tall squares with 8-level vertical fill (▁..█)
         let mut hdr = vec![Span::styled("      ", theme.muted_style())];
         for c in 0..grid.cols {
-            hdr.push(Span::styled(format!("X{c:02} "), theme.muted_style()));
+            let nx = grid.col_noc_x.get(c).copied().unwrap_or(c);
+            hdr.push(Span::styled(format!("X{nx:02} "), theme.muted_style()));
         }
         lines.push(Line::from(hdr));
 
         for r in 0..grid.rows {
+            let ny = grid.row_noc_y.get(r).copied().unwrap_or(r);
             let screen_y = inner.y + 1 + r as u16;
             let mut spans = vec![Span::styled(
-                format!(" Y{r:02}  "),
+                format!(" Y{ny:02}  "),
                 Style::default()
                     .fg(theme.text_muted)
                     .add_modifier(Modifier::BOLD),
@@ -175,22 +177,24 @@ fn render_core_matrix(
         let add_row_gap = (inner.height as usize) >= rows_needed_spaced;
         let row_stride: u16 = if add_row_gap { 3 } else { 2 };
 
-        // Column coordinate header
+        // Column coordinate header (physical NoC0 X on Grayskull)
         let mut hdr = vec![Span::styled("      ", theme.muted_style())];
         for c in 0..grid.cols {
+            let nx = grid.col_noc_x.get(c).copied().unwrap_or(c);
             let col_lbl = if tile_w == 4 {
-                format!(" X{c:02} ")
+                format!(" X{nx:02} ")
             } else {
-                format!("X{c:02} ")
+                format!("X{nx:02} ")
             };
             hdr.push(Span::styled(col_lbl, theme.muted_style()));
         }
         lines.push(Line::from(hdr));
 
         for r in 0..grid.rows {
+            let ny = grid.row_noc_y.get(r).copied().unwrap_or(r);
             let screen_y = inner.y + 1 + (r as u16) * row_stride;
             let mut top_spans = vec![Span::styled(
-                format!(" Y{r:02}  "),
+                format!(" Y{ny:02}  "),
                 Style::default()
                     .fg(theme.text_muted)
                     .add_modifier(Modifier::BOLD),
@@ -313,6 +317,7 @@ fn render_locked_core_inspector(
     c: usize,
     theme: &Theme,
 ) {
+    let (nx, ny) = grid.noc0_xy(r, c);
     let block = panel_block(
         format!("Core Inspector (X{c:02}, Y{r:02}) [Esc: clear]"),
         theme,
@@ -328,6 +333,7 @@ fn render_locked_core_inspector(
             Constraint::Length(1),
             Constraint::Length(1),
             Constraint::Length(1),
+            Constraint::Length(1),
             Constraint::Min(2),
         ])
         .split(inner);
@@ -337,7 +343,7 @@ fn render_locked_core_inspector(
         None => {
             frame.render_widget(
                 Paragraph::new(Span::styled(
-                    "HARVESTED CORE (row disabled in silicon fuse)",
+                    format!("HARVESTED TILE NoC0({nx},{ny}) (fused off)"),
                     Style::default().fg(theme.warn).add_modifier(Modifier::BOLD),
                 )),
                 chunks[0],
@@ -357,7 +363,7 @@ fn render_locked_core_inspector(
                 .gauge_style(Style::default().fg(color).bg(theme.gauge_bg))
                 .ratio(ratio)
                 .label(Span::styled(
-                    format!("Core (X{c:02},Y{r:02}): {:.1}%", ratio * 100.0),
+                    format!("Tile NoC0({nx},{ny}): {:.1}%", ratio * 100.0),
                     Style::default().fg(theme.text).add_modifier(Modifier::BOLD),
                 ));
             frame.render_widget(gauge, chunks[0]);
@@ -370,6 +376,12 @@ fn render_locked_core_inspector(
             } else {
                 ("● steady".to_string(), theme.text_muted)
             };
+            let noc_info = if card.arch == SiliconArch::Grayskull {
+                let (x1, y1) = grid.grayskull_noc1_xy(r, c);
+                format!(" │ NoC1({x1},{y1})")
+            } else {
+                String::new()
+            };
             frame.render_widget(
                 Paragraph::new(Line::from(vec![
                     Span::styled("Trend: ", theme.muted_style()),
@@ -380,7 +392,7 @@ fn render_locked_core_inspector(
                             .add_modifier(Modifier::BOLD),
                     ),
                     Span::styled(
-                        format!(" │ L1 SRAM: {} KiB", specs.sram_per_core_kb),
+                        format!("{noc_info} │ {} KiB L1", specs.sram_per_core_kb),
                         Style::default().fg(theme.text),
                     ),
                 ])),
@@ -388,10 +400,17 @@ fn render_locked_core_inspector(
             );
             frame.render_widget(
                 Paragraph::new(Span::styled(
-                    "Click any square or w/a/x/d to step · Esc clear",
-                    theme.muted_style(),
+                    "5×RV32: BRISC(NoC0) NCRISC(16K IRAM) TRISC0..2",
+                    Style::default().fg(theme.accent_alt),
                 )),
                 chunks[2],
+            );
+            frame.render_widget(
+                Paragraph::new(Span::styled(
+                    "Click square or w/a/x/d to step · Esc clear",
+                    theme.muted_style(),
+                )),
+                chunks[3],
             );
 
             let core_hist = grid.core_history_pct(r, c);
@@ -399,7 +418,7 @@ fn render_locked_core_inspector(
                 .data(&core_hist)
                 .max(100)
                 .style(Style::default().fg(color));
-            frame.render_widget(spark, chunks[3]);
+            frame.render_widget(spark, chunks[4]);
         }
     }
 }
@@ -485,13 +504,21 @@ fn render_summary_panel(
         Paragraph::new(Line::from(vec![
             Span::styled("Active: ", theme.muted_style()),
             Span::styled(
-                format!("{}/{} cores", grid.active_count(), grid.rows * grid.cols),
+                format!(
+                    "{}/{}t ({} RV32)",
+                    grid.active_count(),
+                    grid.rows * grid.cols,
+                    grid.active_count() * specs.rv32_cores_per_tile
+                ),
                 Style::default()
                     .fg(theme.accent)
                     .add_modifier(Modifier::BOLD),
             ),
             Span::styled(
-                format!(" │ {:.0} MiB L1", specs.total_sram_mb()),
+                format!(
+                    " │ {:.0} MiB",
+                    (grid.active_count() * specs.sram_per_core_kb) as f64 / 1024.0
+                ),
                 Style::default().fg(theme.text),
             ),
         ])),
@@ -597,10 +624,11 @@ fn render_history_and_rows(frame: &mut Frame, area: Rect, grid: &TensixCoreGrid,
     let bar_width = inner.width.saturating_sub(12) as usize;
     let mut lines = Vec::new();
     for r in 0..grid.rows {
+        let ny = grid.row_noc_y.get(r).copied().unwrap_or(r);
         match grid.row_avg(r) {
             None => {
                 lines.push(Line::from(vec![
-                    Span::styled(format!("Y{r:02} "), theme.muted_style()),
+                    Span::styled(format!("Y{ny:02} "), theme.muted_style()),
                     Span::styled("harvested", Style::default().fg(theme.die_harvested)),
                 ]));
             }
@@ -609,7 +637,7 @@ fn render_history_and_rows(frame: &mut Frame, area: Rect, grid: &TensixCoreGrid,
                 let empty = bar_width.saturating_sub(filled);
                 let color = core_util_color(avg, theme);
                 lines.push(Line::from(vec![
-                    Span::styled(format!("Y{r:02} "), theme.muted_style()),
+                    Span::styled(format!("Y{ny:02} "), theme.muted_style()),
                     Span::styled("█".repeat(filled), Style::default().fg(color)),
                     Span::styled("░".repeat(empty), Style::default().fg(theme.gauge_bg)),
                     Span::styled(
