@@ -1,27 +1,31 @@
 flowchart TB
-    subgraph HW["Tenstorrent Silicon & Linux Kernel (Passive / Zero Side-Effect)"]
-        SYSFS["/sys/class/tenstorrent/tenstorrent!N/*<br/>AICLK · AXICLK · ARCCLK · Serial · FW Versions"]
+    subgraph HW["Tenstorrent Silicon & Linux Kernel (Passive Default + Opt-In RO-BAR0)"]
+        SYSFS["/sys/class/tenstorrent/tenstorrent!N/*<br/>AICLK · AXICLK · ARCCLK · Serial · SPI FW Versions"]
         HWMON["/sys/class/hwmon/hwmon*/*<br/>ASIC Temp · Power (TDP) · Current (TDC) · VCore"]
-        PCIE["/sys/bus/pci/devices/BDF/*<br/>Link Speed/Width · BAR0-5 · AER · IRQ · IOMMU · NUMA"]
-        PROC["/proc/PID/fd + /proc/interrupts<br/>Active Clients · RSS/CPU · MSI IRQ Rates"]
-        KMD["/sys/module/tenstorrent/*<br/>tt-kmd Version · Refcnt · Module Parameters"]
+        PCIE["/sys/bus/pci/devices/BDF/*<br/>Link/Topology Tree · BAR0-5 · AER · IRQ · IOMMU"]
+        PROC["/proc/PID/fd + /proc/locks + /proc/net/tcp*<br/>Runtime Stack · flock Locks · Sockets · Host CPU/Disk"]
+        KMD["/sys/module/tenstorrent/*<br/>tt-kmd 1.33-p2p · Active Overrides · Parameters"]
+        FW2["Tier-2 tt-damned-fw + Live Sidecar<br/>SRAM/IRAM/ICCM Budgets · /dev/shm/tt_damned_live_devN.json"]
+        BAR0["Opt-In RO-BAR0 (--bar0, PROT_READ)<br/>Grayskull Harvesting Fuses (0x1FEF836C) · ARC2 CSM (0x1FEF0000)"]
     end
 
-    subgraph SIM["Optional Simulation Engine (--demo)"]
-        DEMO["DemoCollector<br/>Grayskull e150/e75 · Wormhole n300 · Blackhole p150"]
+    subgraph SIM["Simulation & Replay Collectors"]
+        DEMO["DemoCollector (--demo)<br/>Grayskull e150/e75 · Wormhole n300 · Blackhole p150"]
+        REPLAY["ReplayCollector (--replay trace.csv)<br/>RFC 4180 Flight Recorder Playback & [/] Scrubbing"]
     end
 
-    subgraph CORE["tt-top Core Engine"]
-        SRC["TelemetrySource<br/>Unified Collector Abstraction"]
-        HIST["CardHistory Ring Buffers<br/>240-Sample Time-Series + Min/Avg/Max Stats"]
-        AUDIT["Health Auditor & Event Stream<br/>PCIe Degradation · Thermal · AER · Process Attach/Detach"]
-        THEME["Theme Engine (8 Palettes)<br/>Tenstorrent · Cyberpunk · Phosphor · Amber<br/>Nord · Gruvbox · Dracula · High-Contrast"]
+    subgraph CORE["tt-top v0.3.0 Core Engine"]
+        SRC["TelemetrySource<br/>Sysfs | Demo | Replay"]
+        HIST["CardHistory + TensixCoreGrid<br/>240-Sample Ring Buffers · NoC0/NoC1 · 5xRV32 Matrix"]
+        SIMPLEX["Simplex Guardrail & Health Auditor<br/>ARC2 Bit-Exact Hysteresis (2C/3W) · OOO · AER · PCIe"]
+        THEME["Theme Engine (8 Palettes)<br/>Tenstorrent · Cyberpunk · Phosphor · Amber · Nord · Gruvbox · Dracula · HC"]
     end
 
-    subgraph OUT["User Interfaces & Export Surfaces"]
-        TUI["Ratatui 0.30 + Crossterm TUI<br/>7 Tabs (incl. Tensix Squares) + Theme Picker + Help Modal"]
-        ONCE["CLI Snapshot (--once)<br/>Formatted Fleet Table"]
-        JSON["JSON Exporter (--json / 's' key)<br/>Machine-Readable Fleet Telemetry"]
+    subgraph OUT["User Interfaces, CI Gate & Exporters"]
+        TUI["Ratatui 0.30 + Crossterm TUI<br/>8 Interactive Tabs + Mouse + Theme Picker + Help Modal"]
+        CHECK["CI / Soak Health Gate (--check)<br/>Exit 0 (PASS) / 2 (FAIL) · Text or JSON"]
+        PROM["Built-In Prometheus Exporter (--prometheus)<br/>Strict 0.0.4 Grouped /metrics + CSV Flight Recorder"]
+        CLI["CLI Snapshot (--once / --json)<br/>Formatted Fleet Table & Machine-Readable JSON"]
     end
 
     SYSFS --> SRC
@@ -29,12 +33,16 @@ flowchart TB
     PCIE --> SRC
     PROC --> SRC
     KMD --> SRC
+    FW2 --> SRC
+    BAR0 --> SRC
     DEMO --> SRC
+    REPLAY --> SRC
 
     SRC --> HIST
-    SRC --> AUDIT
+    SRC --> SIMPLEX
     HIST --> TUI
-    AUDIT --> TUI
+    SIMPLEX --> TUI
     THEME --> TUI
-    SRC --> ONCE
-    SRC --> JSON
+    SRC --> CHECK
+    SRC --> PROM
+    SRC --> CLI

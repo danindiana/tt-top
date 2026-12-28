@@ -119,10 +119,20 @@ fn main() -> anyhow::Result<()> {
         ),
         (
             "08-procs-high-contrast.svg",
-            "tt-top --theme high-contrast  (Tab 7: Procs/KMD — Client Workloads, tt-metal Watcher & tt-kmd)",
+            "tt-top --theme high-contrast  (Tab 7: Procs/KMD — Client Workloads, tt-damned-fw & tt-kmd 1.33-p2p)",
             ThemeId::HighContrast,
             ActiveTab::Processes,
             0,
+            Box::new(|a| {
+                a.modal = Modal::None;
+            }),
+        ),
+        (
+            "09-silicon-grayskull-damned.svg",
+            "tt-top --bar0 --theme tenstorrent  (Tab 4: Grayskull e75 13x12 NoC, ARC2 Simplex & tt-damned-fw v50.0)",
+            ThemeId::Tenstorrent,
+            ActiveTab::Silicon,
+            1,
             Box::new(|a| {
                 a.modal = Modal::None;
             }),

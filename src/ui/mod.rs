@@ -87,7 +87,15 @@ pub fn render(frame: &mut Frame, app: &App) {
 
 fn render_header(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let snap = &app.snapshot;
-    let mode_span = if snap.demo_mode {
+    let mode_span = if let Some((cur, tot)) = app.source.replay_progress() {
+        Span::styled(
+            format!(" REPLAY {cur}/{tot} "),
+            Style::default()
+                .fg(theme.bg)
+                .bg(theme.accent_alt)
+                .add_modifier(Modifier::BOLD),
+        )
+    } else if snap.demo_mode {
         Span::styled(
             " DEMO ",
             Style::default()
@@ -375,6 +383,9 @@ fn render_footer(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     spans.extend(key("↑↓/Click", "Card"));
     if app.active_tab == ActiveTab::Tensix {
         spans.extend(key("v/g", "Tile"));
+    }
+    if app.source.is_replay() {
+        spans.extend(key("[/]", "Step"));
     }
     spans.extend(key("t/c", "Theme"));
     spans.extend(key("+/-", "Hz"));

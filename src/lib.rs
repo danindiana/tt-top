@@ -1,6 +1,7 @@
 pub mod app;
 pub mod cli;
 pub mod config;
+pub mod health;
 pub mod prometheus;
 pub mod recorder;
 pub mod telemetry;

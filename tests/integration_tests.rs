@@ -9,6 +9,7 @@ use ratatui::backend::TestBackend;
 use tt_top::app::{ActiveTab, App, Modal, POLL_INTERVALS_MS};
 use tt_top::cli::format_once_report;
 use tt_top::config::UserConfig;
+use tt_top::health::{HealthGateOptions, evaluate_health_gate};
 use tt_top::prometheus::render_prometheus_metrics;
 use tt_top::telemetry::TelemetrySource;
 use tt_top::telemetry::bar0::{
@@ -18,6 +19,8 @@ use tt_top::telemetry::bar0::{
 use tt_top::telemetry::firmware::{
     inspect_damned_fw_dir, parse_damned_fw_abi_version, parse_proc_locks,
 };
+use tt_top::telemetry::live_fw::parse_damned_live_json;
+use tt_top::telemetry::replay::{parse_csv_row, parse_replay_csv};
 use tt_top::telemetry::sysfs::{
     classify_runtime_stack, detect_kmd_active_overrides, parse_aer_counters,
     parse_pci_resource_bars, parse_proc_net_tcp, parse_tenstorrent_ordinal, sanitize_display,
@@ -333,7 +336,7 @@ fn test_adversarial_nan_inf_negative_and_empty_fleet() {
         terminal.draw(|f| ui::render(f, &app)).unwrap();
     }
 
-    // Empty fleet (0 cards, 0 processes) across all 7 tabs
+    // Empty fleet (0 cards, 0 processes) across all 8 tabs
     app.snapshot.cards.clear();
     app.snapshot.processes.clear();
     for tab in ActiveTab::ALL {
@@ -659,6 +662,9 @@ fn test_adversarial_prometheus_strict_grouping_and_http_methods_and_config_sanit
     assert!(body.contains("tt_simplex_veto_flags"));
     assert!(body.contains("tt_arc2_supervisor_active"));
     assert!(body.contains("tt_arc2_heartbeat_total"));
+    assert!(body.contains("tt_damned_waves_per_sec"));
+    assert!(body.contains("tt_damned_chip_p50_us"));
+    assert!(body.contains("tt_damned_ooo_errors_total"));
 }
 
 #[test]
@@ -962,4 +968,171 @@ fn test_render_grayskull_silicon_noncontiguous_and_all_harvested() {
         app.active_tab = tab;
         terminal.draw(|f| ui::render(f, &app)).unwrap();
     }
+}
+
+#[test]
+fn test_health_gate_pass_fail_and_adversarial_inputs() {
+    let mut src = TelemetrySource::new(true);
+    let mut snap = src.collect();
+
+    // Demo TT1 e75 has degraded Gen3 x4 link -> default strict gate must FAIL
+    let strict = evaluate_health_gate(&snap, &HealthGateOptions::default());
+    assert!(!strict.passed);
+    assert!(strict.failures >= 1);
+    assert!(strict.format_human().contains("FAIL"));
+
+    // Allowing degraded link -> PASS!
+    let relaxed = evaluate_health_gate(
+        &snap,
+        &HealthGateOptions {
+            max_temp_c: None,
+            allow_degraded_link: true,
+        },
+    );
+    assert!(relaxed.passed, "{}", relaxed.format_human());
+    assert!(relaxed.format_human().contains("PASS"));
+
+    // Tight max_temp ceiling -> FAIL
+    let tight = evaluate_health_gate(
+        &snap,
+        &HealthGateOptions {
+            max_temp_c: Some(40.0),
+            allow_degraded_link: true,
+        },
+    );
+    assert!(!tight.passed);
+
+    // Adversarial failures: OOO error, Simplex veto, negative sensor temp, over-budget binary, KMD unloaded
+    snap.cards[0].live_fw.as_mut().unwrap().ooo_errors = 3;
+    snap.cards[0].simplex.veto_flags = SimplexVetoFlags::from_bits(SimplexVetoFlags::THERMAL_CRIT);
+    snap.cards[1].sensors.asic_temp_c = Some(-100.0);
+    snap.damned_fw.artifacts[0].within_budget = false;
+    snap.kmd.loaded = false;
+    let failed = evaluate_health_gate(
+        &snap,
+        &HealthGateOptions {
+            max_temp_c: None,
+            allow_degraded_link: true,
+        },
+    );
+    assert!(!failed.passed);
+    assert!(failed.failures >= 5);
+    let json = serde_json::to_string(&failed).unwrap();
+    assert!(json.contains("\"passed\":false"));
+}
+
+#[test]
+fn test_flight_recorder_csv_roundtrip_and_replay_scrubbing() {
+    // Record 3 frames from demo fleet to a temp CSV
+    let source = TelemetrySource::new(true);
+    let mut rec_app = App::new(source, ThemeId::Tenstorrent, 500, 0);
+    let tmp_csv =
+        std::env::temp_dir().join(format!("tt-top-replay-test-{}.csv", std::process::id()));
+    let _ = std::fs::remove_file(&tmp_csv);
+    rec_app.attach_recorder(Some(tmp_csv.clone())).unwrap();
+    for _ in 0..3 {
+        rec_app.refresh();
+    }
+    rec_app.toggle_recording();
+
+    // Load back into ReplayCollector and step forward/backward
+    let replay_src = TelemetrySource::from_replay_csv(&tmp_csv).unwrap();
+    assert!(replay_src.is_replay());
+    assert_eq!(replay_src.replay_progress(), Some((1, 3)));
+    let mut app = App::new(replay_src, ThemeId::Tenstorrent, 500, 0);
+    assert_eq!(app.snapshot.cards.len(), 4);
+    assert_eq!(app.source.replay_progress(), Some((1, 3)));
+
+    let press = |code| KeyEvent::new(code, KeyModifiers::NONE);
+    app.handle_key(press(KeyCode::Char(']')));
+    assert_eq!(app.source.replay_progress(), Some((2, 3)));
+    app.handle_key(press(KeyCode::Char(']')));
+    assert_eq!(app.source.replay_progress(), Some((3, 3)));
+    app.handle_key(press(KeyCode::Char(']')));
+    assert_eq!(app.source.replay_progress(), Some((1, 3))); // wraps around
+    app.handle_key(press(KeyCode::Char('[')));
+    assert_eq!(app.source.replay_progress(), Some((3, 3))); // wraps backward
+
+    // Render all tabs in replay mode and verify REPLAY header badge
+    let backend = TestBackend::new(140, 40);
+    let mut terminal = Terminal::new(backend).unwrap();
+    terminal.draw(|f| ui::render(f, &app)).unwrap();
+    let rendered: String = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect();
+    assert!(rendered.contains("REPLAY 3/3"));
+    let _ = std::fs::remove_file(&tmp_csv);
+
+    // Adversarial CSV tests: RFC 4180 quotes, header-only, invalid header, huge pcie_width
+    assert_eq!(
+        parse_csv_row("\"a,b\",\"c\"\"d\",plain"),
+        vec!["a,b", "c\"d", "plain"]
+    );
+    assert!(parse_replay_csv("not,a,valid,header").is_err());
+    let huge_lane_csv = "\
+timestamp,ordinal,card_type,arch,status,asic_temp_c,power_w,power_max_w,current_a,vcore_v,aiclk_mhz,pcie_gen,pcie_width,pcie_degraded,aer_errors,tensix_avg_pct,session_wh,host_cpu_pct,net_rx_mbps,net_tx_mbps
+2026-12-28T17:00:00-06:00,0,e150,Grayskull,ACTIVE,45.0,80.0,170.0,95.0,0.85,1202,99,999999,false,0,50.0,1.0,12.0,10.0,5.0
+";
+    let frames = parse_replay_csv(huge_lane_csv).unwrap();
+    assert_eq!(frames.len(), 1);
+    assert!(frames[0].cards[0].pcie.current_link_width <= 64);
+    assert!(frames[0].cards[0].pcie.current_gen <= 7);
+
+    // Render PCIe tab with clamped huge width without OOM/panic
+    let src2 = TelemetrySource::from_replay_str(huge_lane_csv, "adversarial").unwrap();
+    let mut app2 = App::new(src2, ThemeId::Amber, 500, 0);
+    app2.active_tab = ActiveTab::Pcie;
+    terminal.draw(|f| ui::render(f, &app2)).unwrap();
+}
+
+#[test]
+fn test_live_fw_sidecar_json_parsing_and_per_tile_override() {
+    // Reject empty/non-telemetry JSON and mismatched/negative dev_id
+    assert!(parse_damned_live_json("{}", 0).is_none());
+    assert!(parse_damned_live_json("not json", 0).is_none());
+    assert!(
+        parse_damned_live_json(r#"{"dev_id":1,"waves":100}"#, 0).is_none(),
+        "dev_id mismatch must be rejected"
+    );
+    assert!(
+        parse_damned_live_json(r#"{"dev_id":-1,"waves":100}"#, 0).is_none(),
+        "negative dev_id must be rejected"
+    );
+
+    // Valid live sidecar with per_tile_util (mix of 0..1 and 0..100 percentages)
+    let json = r#"{
+        "dev_id": 0,
+        "scenario": "S5-16\u001b[31m",
+        "guard_mode": "2009L-opt",
+        "active_tiles": 120,
+        "waves_completed": 50000,
+        "chip_p50_us": 5.92,
+        "spikes_total": 782000,
+        "noc0_pkts": 1200000,
+        "noc1_pkts": 45000,
+        "ooo_errors": 2,
+        "per_tile_util": [0.9, 50.0, -1.0, 200.0]
+    }"#;
+    let parsed = parse_damned_live_json(json, 0).expect("valid sidecar");
+    assert_eq!(parsed.scenario, "S5-16 [31m");
+    assert_eq!(parsed.guard_mode, "2009L-opt");
+    assert!((parsed.waves_per_sec - (1_000_000.0 / 5.92)).abs() < 1.0);
+    assert_eq!(parsed.ooo_errors, 2);
+    let tiles = parsed.per_tile_util.as_ref().unwrap();
+    assert!((tiles[0] - 0.9).abs() < 1e-6);
+    assert!((tiles[1] - 0.5).abs() < 1e-6);
+    assert_eq!(tiles[2], 0.0);
+    assert_eq!(tiles[3], 1.0);
+
+    // Verify per_tile_util drives TensixCoreGrid directly on tick 1
+    let mut src = TelemetrySource::new(true);
+    let mut snap = src.collect();
+    snap.cards[0].live_fw = Some(parsed);
+    let grid = TensixCoreGrid::from_card(&snap.cards[0]);
+    assert!((grid.get(0, 0).unwrap() - 0.9).abs() < 1e-6);
+    assert!((grid.get(0, 1).unwrap() - 0.5).abs() < 1e-6);
 }

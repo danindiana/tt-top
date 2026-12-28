@@ -292,6 +292,43 @@ pub fn render_prometheus_metrics(
         ));
     }
 
+    // Optional live tt-damned-fw sidecar metrics (strictly grouped)
+    let has_live_fw = snap.cards.iter().any(|c| c.live_fw.is_some());
+    if has_live_fw {
+        out.push_str("# HELP tt_damned_waves_per_sec Live tt-damned-fw autonomous wave throughput (waves/sec)\n");
+        out.push_str("# TYPE tt_damned_waves_per_sec gauge\n");
+        for (c, labels) in snap.cards.iter().zip(&card_labels) {
+            if let Some(ref live) = c.live_fw {
+                out.push_str(&format!(
+                    "tt_damned_waves_per_sec{{{labels}}} {:.2}\n",
+                    finite_or_zero(live.waves_per_sec)
+                ));
+            }
+        }
+
+        out.push_str("# HELP tt_damned_chip_p50_us Live tt-damned-fw on-chip p50 wave latency in microseconds\n");
+        out.push_str("# TYPE tt_damned_chip_p50_us gauge\n");
+        for (c, labels) in snap.cards.iter().zip(&card_labels) {
+            if let Some(ref live) = c.live_fw {
+                out.push_str(&format!(
+                    "tt_damned_chip_p50_us{{{labels}}} {:.3}\n",
+                    finite_or_zero(live.chip_p50_us)
+                ));
+            }
+        }
+
+        out.push_str("# HELP tt_damned_ooo_errors_total Total out-of-order causal errors reported by tt-damned-fw sidecar\n");
+        out.push_str("# TYPE tt_damned_ooo_errors_total counter\n");
+        for (c, labels) in snap.cards.iter().zip(&card_labels) {
+            if let Some(ref live) = c.live_fw {
+                out.push_str(&format!(
+                    "tt_damned_ooo_errors_total{{{labels}}} {}\n",
+                    live.ooo_errors
+                ));
+            }
+        }
+    }
+
     // Grouped network metric families
     let net_items: Vec<(String, f64, f64)> = snap
         .network

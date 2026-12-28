@@ -217,9 +217,9 @@ fn render_link_health(frame: &mut Frame, area: Rect, card: &CardSnapshot, theme:
     ]);
     frame.render_widget(Paragraph::new(summary), layout[0]);
 
-    // Lane visualizer (up to 16 lanes)
-    let total_lanes = p.max_link_width.max(p.current_link_width).max(16) as usize;
-    let active_lanes = p.current_link_width as usize;
+    // Lane visualizer (bounded to 1..=32 lanes against corrupted inputs)
+    let total_lanes = p.max_link_width.max(p.current_link_width).clamp(16, 32) as usize;
+    let active_lanes = (p.current_link_width as usize).min(total_lanes);
     let mut lane_spans = vec![Span::styled("PCIe Lanes:   ", theme.muted_style())];
     for i in 0..total_lanes {
         if i < active_lanes {

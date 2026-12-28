@@ -3,7 +3,7 @@
 <rect x="1" y="1" width="1173" height="700" rx="12" fill="#000000" stroke="#ffffff" stroke-width="1.6"/>
 <path d="M 13 1 H 1162 Q 1174 1 1174 13 V 32 H 1 V 13 Q 1 1 13 1 Z" fill="#181818"/>
 <circle cx="20" cy="17" r="5.5" fill="#ff5f56"/><circle cx="38" cy="17" r="5.5" fill="#ffbd2e"/><circle cx="56" cy="17" r="5.5" fill="#27c93f"/>
-<text x="587.5" y="21" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">tt-top --theme high-contrast  (Tab 7: Procs/KMD — Client Workloads, tt-metal Watcher &amp; tt-kmd)</text>
+<text x="587.5" y="21" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">tt-top --theme high-contrast  (Tab 7: Procs/KMD — Client Workloads, tt-damned-fw &amp; tt-kmd 1.33-p2p)</text>
 <rect x="16.0" y="42.0" width="1142.8" height="17.0" fill="#181818"/>
 <rect x="16.0" y="59.0" width="8.8" height="17.0" fill="#181818"/>
 <rect x="24.4" y="59.0" width="84.3" height="17.0" fill="#ffffff"/>
@@ -87,7 +87,7 @@
 <text x="830.8" y="72.2" fill="#b0b0b0">Theme:</text>
 <text x="889.6" y="72.2" fill="#ffffff" font-weight="700">[High-Contrast Mono]</text>
 <text x="1066.0" y="72.2" fill="#b0b0b0">│</text>
-<text x="1082.8" y="72.2" fill="#ffffff">14:14:49│</text>
+<text x="1082.8" y="72.2" fill="#ffffff">17:32:39│</text>
 <text x="16.0" y="89.2" fill="#ffffff">╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
 <text x="16.0" y="106.2" fill="#828282">╭</text>
 <text x="32.8" y="106.2" fill="#ffffff" font-weight="700">Views [1-8 / Tab / Click]</text>

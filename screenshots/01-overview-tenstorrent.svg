@@ -122,7 +122,7 @@
 <text x="839.2" y="72.2" fill="#7e96a4">Theme:</text>
 <text x="898.0" y="72.2" fill="#00d4c8" font-weight="700">[Tenstorrent Teal]</text>
 <text x="1057.6" y="72.2" fill="#7e96a4">│</text>
-<text x="1074.4" y="72.2" fill="#e2ecf2">14:14:49</text>
+<text x="1074.4" y="72.2" fill="#e2ecf2">17:32:39</text>
 <text x="1150.0" y="72.2" fill="#00d4c8">│</text>
 <text x="16.0" y="89.2" fill="#00d4c8">╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
 <text x="16.0" y="106.2" fill="#264854">╭</text>
@@ -340,8 +340,8 @@
 <text x="872.8" y="616.2" fill="#e2ecf2">vllm-tt serve Qwen2.5-32B-FP8 --d</text>
 <text x="1150.0" y="616.2" fill="#264854">│</text>
 <text x="16.0" y="633.2" fill="#264854">│</text>
-<text x="24.4" y="633.2" fill="#7e96a4">PCIe:</text>
-<text x="74.8" y="633.2" fill="#2ed88a">Gen4 x16 (31.5/31.5 GB/s) │ IRQ 146 │ IOMMU 12 │ AER 0</text>
+<text x="24.4" y="633.2" fill="#7e96a4">Live FW:</text>
+<text x="100.0" y="633.2" fill="#00d4c8">cortical-216t [2009L-opt] │ 8678 w/s │ p50=115.9µs │</text>
 <text x="536.8" y="633.2" fill="#264854">││</text>
 <text x="1150.0" y="633.2" fill="#264854">│</text>
 <text x="16.0" y="650.2" fill="#264854">│</text>

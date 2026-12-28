@@ -999,6 +999,23 @@ impl HostInfo {
     }
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct DamnedLiveMetrics {
+    pub scenario: String,
+    pub guard_mode: String,
+    pub active_tiles: u32,
+    pub waves_completed: u64,
+    pub waves_per_sec: f64,
+    pub chip_p50_us: f64,
+    pub spikes_total: u64,
+    pub noc0_pkts: u64,
+    pub noc1_pkts: u64,
+    pub ooo_errors: u64,
+    pub per_tile_util: Option<Vec<f64>>,
+    pub source_path: String,
+    pub stale: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CardSnapshot {
     pub ordinal: u32,
@@ -1013,6 +1030,7 @@ pub struct CardSnapshot {
     pub harvesting: Option<GrayskullHarvestMap>,
     pub arc2: Arc2SupervisorState,
     pub simplex: SimplexStatus,
+    pub live_fw: Option<DamnedLiveMetrics>,
     pub flock_file_present: bool,
     pub flock_holder_pid: Option<u32>,
     pub pcie: PcieInfo,
@@ -1246,6 +1264,12 @@ impl TensixCoreGrid {
 
         let mut active_sum = 0.0_f64;
         let mut active_n = 0usize;
+        let sidecar_tiles = card
+            .live_fw
+            .as_ref()
+            .filter(|m| !m.stale)
+            .and_then(|m| m.per_tile_util.as_deref());
+        let mut active_tile_cursor = 0usize;
 
         for r in 0..self.rows {
             let is_harvested = self.harvested_row_flags.get(r).copied().unwrap_or(false);
@@ -1256,18 +1280,27 @@ impl TensixCoreGrid {
                     continue;
                 }
 
-                let rf = r as f64;
-                let cf = c as f64;
-                // 2D Torus NoC traveling dispatch waves (diagonal systolic + row/col multicast)
-                let wave_diag = (t * 0.85 + rf * 0.52 + cf * 0.38 + seed).sin();
-                let wave_noc = (t * 0.55 - rf * 0.31 + cf * 0.61 + seed * 1.7).cos();
-                let cluster_pulse =
-                    ((t * 0.32 + (rf * 0.7).sin() * 1.8 + (cf * 0.55).cos() * 1.8 + seed).sin())
-                        * 0.65;
-                let spatial =
-                    (0.45 * wave_diag + 0.35 * wave_noc + 0.20 * cluster_pulse).clamp(-1.0, 1.0);
-
-                let target = (base_util + spatial * dynamic_amp).clamp(0.0, 1.0);
+                let target = if let Some(tile_vals) = sidecar_tiles {
+                    let v = tile_vals
+                        .get(active_tile_cursor)
+                        .copied()
+                        .unwrap_or(base_util);
+                    active_tile_cursor += 1;
+                    safe_unit_ratio(v)
+                } else {
+                    let rf = r as f64;
+                    let cf = c as f64;
+                    // 2D Torus NoC traveling dispatch waves (diagonal systolic + row/col multicast)
+                    let wave_diag = (t * 0.85 + rf * 0.52 + cf * 0.38 + seed).sin();
+                    let wave_noc = (t * 0.55 - rf * 0.31 + cf * 0.61 + seed * 1.7).cos();
+                    let cluster_pulse =
+                        ((t * 0.32 + (rf * 0.7).sin() * 1.8 + (cf * 0.55).cos() * 1.8 + seed)
+                            .sin())
+                            * 0.65;
+                    let spatial = (0.45 * wave_diag + 0.35 * wave_noc + 0.20 * cluster_pulse)
+                        .clamp(-1.0, 1.0);
+                    (base_util + spatial * dynamic_amp).clamp(0.0, 1.0)
+                };
 
                 // Smooth exponential transition so squares visually fill up & drain cleanly
                 let next = if self.tick == 1 {

@@ -2,11 +2,11 @@ use chrono::Local;
 
 use super::types::{
     AerCounters, Arc2ProbeStatus, Arc2SupervisorState, CardSnapshot, ClockTelemetry,
-    DamnedFwArtifact, DamnedFwStackInfo, FirmwareInfo, FleetSnapshot, GrayskullHarvestMap,
-    HostInfo, HostSensor, KmdInfo, ListeningSocket, NetInterfaceInfo, NetworkTelemetry, PcieBar,
-    PcieHop, PcieInfo, ProcessInfo, RuntimeStack, SensorTelemetry, SiliconArch,
-    SimplexBoardProfile, SimplexSource, SimplexStatus, SimplexVetoFlags, arc2_eval_simplex_step,
-    compute_card_status, decode_grayskull_harvesting_mask,
+    DamnedFwArtifact, DamnedFwStackInfo, DamnedLiveMetrics, FirmwareInfo, FleetSnapshot,
+    GrayskullHarvestMap, HostInfo, HostSensor, KmdInfo, ListeningSocket, NetInterfaceInfo,
+    NetworkTelemetry, PcieBar, PcieHop, PcieInfo, ProcessInfo, RuntimeStack, SensorTelemetry,
+    SiliconArch, SimplexBoardProfile, SimplexSource, SimplexStatus, SimplexVetoFlags,
+    arc2_eval_simplex_step, compute_card_status, decode_grayskull_harvesting_mask,
 };
 
 pub struct DemoCollector {
@@ -115,6 +115,37 @@ impl DemoCollector {
             board_profile: SimplexBoardProfile::GrayskullE75,
         };
 
+        let gs0_live = Some(DamnedLiveMetrics {
+            scenario: "cortical-216t".into(),
+            guard_mode: "2009L-opt".into(),
+            active_tiles: 120,
+            waves_completed: 2_400 + self.tick * 120,
+            waves_per_sec: 8_523.0 + 240.0 * gs0_wave,
+            chip_p50_us: 117.3 - 2.1 * gs0_wave,
+            spikes_total: 412_000 + self.tick * 3_840,
+            noc0_pkts: 1_240_000 + self.tick * 14_200,
+            noc1_pkts: 184_000 + self.tick * 2_140,
+            ooo_errors: 0,
+            per_tile_util: None,
+            source_path: "/dev/shm/tt_damned_live_dev0.json".into(),
+            stale: false,
+        });
+        let gs1_live = Some(DamnedLiveMetrics {
+            scenario: "cortical-216t".into(),
+            guard_mode: "2009L-opt".into(),
+            active_tiles: 96,
+            waves_completed: 2_400 + self.tick * 110,
+            waves_per_sec: 7_628.0 + 180.0 * gs1_wave,
+            chip_p50_us: 131.1 - 1.8 * gs1_wave,
+            spikes_total: 328_000 + self.tick * 2_980,
+            noc0_pkts: 980_000 + self.tick * 11_100,
+            noc1_pkts: 146_000 + self.tick * 1_690,
+            ooo_errors: 0,
+            per_tile_util: None,
+            source_path: "/dev/shm/tt_damned_live_dev1.json".into(),
+            stale: false,
+        });
+
         let cards = vec![
             build_demo_card(
                 0,
@@ -142,6 +173,7 @@ impl DemoCollector {
                 },
                 e150_harvest,
                 gs0_arc2,
+                gs0_live,
                 Some(42010),
                 vec![42010],
                 0x0000_00fc_c000_0000,
@@ -174,6 +206,7 @@ impl DemoCollector {
                 },
                 e75_harvest,
                 gs1_arc2,
+                gs1_live,
                 Some(42010),
                 vec![42010],
                 0x0000_00fc_8000_0000,
@@ -219,6 +252,7 @@ impl DemoCollector {
                     ..Default::default()
                 },
                 None,
+                None,
                 vec![42188],
                 0x0000_00fd_0000_0000,
                 512 * 1024 * 1024,
@@ -252,6 +286,7 @@ impl DemoCollector {
                     probe_status: Arc2ProbeStatus::Unsupported,
                     ..Default::default()
                 },
+                None,
                 None,
                 vec![42305],
                 0x0000_00fe_0000_0000,
@@ -582,6 +617,7 @@ fn build_demo_card(
     firmware: FirmwareInfo,
     harvesting: Option<GrayskullHarvestMap>,
     arc2: Arc2SupervisorState,
+    live_fw: Option<DamnedLiveMetrics>,
     flock_holder_pid: Option<u32>,
     attached_pids: Vec<u32>,
     bar0_start: u64,
@@ -717,6 +753,7 @@ fn build_demo_card(
         harvesting,
         arc2,
         simplex,
+        live_fw,
         flock_file_present: flock_holder_pid.is_some(),
         flock_holder_pid,
         pcie,

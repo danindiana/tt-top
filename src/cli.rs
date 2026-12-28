@@ -33,11 +33,31 @@ pub struct Cli {
     #[arg(long, value_name = "DIR")]
     pub fw_dir: Option<PathBuf>,
 
+    /// Optional path to a tt-damned-fw live JSON sidecar file or directory (default auto-checks /dev/shm)
+    #[arg(long, value_name = "PATH")]
+    pub watch_metrics: Option<PathBuf>,
+
+    /// Replay a recorded tt-top Flight Recorder CSV trace inside the TUI (or with --once/--json/--check)
+    #[arg(long, value_name = "CSV_PATH", conflicts_with = "demo")]
+    pub replay: Option<PathBuf>,
+
+    /// Run non-interactive CI/soak hardware health gate and exit 0 (PASS) or 2 (FAIL)
+    #[arg(long, conflicts_with = "once")]
+    pub check: bool,
+
+    /// Optional ASIC temperature ceiling in °C for --check health gate (defaults to Simplex soft limit)
+    #[arg(long, value_name = "CELSIUS", requires = "check")]
+    pub max_temp: Option<f64>,
+
+    /// Do not fail --check on degraded PCIe links (useful when secondary cards occupy x4 slots)
+    #[arg(long, requires = "check")]
+    pub allow_degraded_link: bool,
+
     /// Print a utilitarian one-shot hardware telemetry summary table and exit
     #[arg(long, conflicts_with = "json")]
     pub once: bool,
 
-    /// Output exhaustive fleet telemetry snapshot as pretty JSON and exit
+    /// Output exhaustive fleet telemetry snapshot (or --check report) as pretty JSON and exit
     #[arg(long, conflicts_with = "once")]
     pub json: bool,
 
@@ -247,6 +267,20 @@ pub fn format_once_report(snap: &FleetSnapshot) -> String {
             arc2_str,
             c.pcie.aer.total_errors(),
         ));
+        if let Some(ref live) = c.live_fw {
+            let stale = if live.stale { " [STALE]" } else { "" };
+            out.push_str(&format!(
+                "      Live FW: {} [{}] | {:.0} w/s | p50={:.1} µs | spikes={} | NoC0={} NoC1={} | OOO={}{stale}\n",
+                live.scenario,
+                live.guard_mode,
+                live.waves_per_sec,
+                live.chip_p50_us,
+                live.spikes_total,
+                live.noc0_pkts,
+                live.noc1_pkts,
+                live.ooo_errors
+            ));
+        }
     }
 
     if !snap.processes.is_empty() {

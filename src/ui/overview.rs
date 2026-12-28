@@ -587,28 +587,50 @@ fn render_card_identity_strip(frame: &mut Frame, area: Rect, card: &CardSnapshot
                     .add_modifier(Modifier::BOLD),
             ),
         ]),
-        Line::from(vec![
-            Span::styled("PCIe: ", theme.muted_style()),
-            Span::styled(
-                format!(
-                    "{} ({:.1}/{:.1} GB/s) │ IRQ {} │ IOMMU {} │ AER {}",
-                    card.pcie.link_summary(),
-                    card.pcie.current_bw_gbs,
-                    card.pcie.max_bw_gbs,
-                    card.pcie
-                        .irq
-                        .map(|i| i.to_string())
-                        .unwrap_or_else(|| "?".into()),
-                    card.pcie.iommu_group.as_deref().unwrap_or("none"),
-                    card.pcie.aer.total_errors(),
+        if let Some(ref live) = card.live_fw {
+            let ooo_color = if live.ooo_errors == 0 {
+                theme.ok
+            } else {
+                theme.crit
+            };
+            Line::from(vec![
+                Span::styled("Live FW: ", theme.muted_style()),
+                Span::styled(
+                    format!(
+                        "{} [{}] │ {:.0} w/s │ p50={:.1}µs │ ",
+                        live.scenario, live.guard_mode, live.waves_per_sec, live.chip_p50_us,
+                    ),
+                    Style::default().fg(theme.accent),
                 ),
-                if card.pcie.link_degraded {
-                    Style::default().fg(theme.warn)
-                } else {
-                    Style::default().fg(theme.ok)
-                },
-            ),
-        ]),
+                Span::styled(
+                    format!("OOO={}", live.ooo_errors),
+                    Style::default().fg(ooo_color).add_modifier(Modifier::BOLD),
+                ),
+            ])
+        } else {
+            Line::from(vec![
+                Span::styled("PCIe: ", theme.muted_style()),
+                Span::styled(
+                    format!(
+                        "{} ({:.1}/{:.1} GB/s) │ IRQ {} │ IOMMU {} │ AER {}",
+                        card.pcie.link_summary(),
+                        card.pcie.current_bw_gbs,
+                        card.pcie.max_bw_gbs,
+                        card.pcie
+                            .irq
+                            .map(|i| i.to_string())
+                            .unwrap_or_else(|| "?".into()),
+                        card.pcie.iommu_group.as_deref().unwrap_or("none"),
+                        card.pcie.aer.total_errors(),
+                    ),
+                    if card.pcie.link_degraded {
+                        Style::default().fg(theme.warn)
+                    } else {
+                        Style::default().fg(theme.ok)
+                    },
+                ),
+            ])
+        },
     ];
 
     frame.render_widget(

@@ -8,6 +8,7 @@ use chrono::Local;
 use super::CollectorOptions;
 use super::bar0::probe_grayskull_bar0_readonly;
 use super::firmware::{discover_damned_fw_stack, scan_damned_hw_locks};
+use super::live_fw::read_damned_live_metrics;
 use super::types::{
     AerCounters, Arc2ProbeStatus, Arc2SupervisorState, CardSnapshot, ClockTelemetry,
     DamnedFwStackInfo, FirmwareInfo, FleetSnapshot, GrayskullHarvestMap, HostInfo, HostSensor,
@@ -408,6 +409,7 @@ impl SysfsCollector {
         };
 
         let status = compute_card_status(&sensors, &pcie, &clocks, &attached_pids);
+        let live_fw = read_damned_live_metrics(ordinal, self.options.watch_metrics.as_deref());
 
         CardSnapshot {
             ordinal,
@@ -422,6 +424,7 @@ impl SysfsCollector {
             harvesting,
             arc2,
             simplex,
+            live_fw,
             flock_file_present,
             flock_holder_pid,
             pcie,

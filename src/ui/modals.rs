@@ -162,8 +162,8 @@ pub fn render_help(frame: &mut Frame, area: Rect, theme: &Theme) {
             "Increase / decrease refresh rate (0.2 Hz / 5000ms .. 20 Hz / 50ms)",
         ),
         key(
-            "Space / f",
-            "Pause-resume live polling / Force immediate poll",
+            "Space / f / [,]",
+            "Pause-resume / Force poll / Step backward-forward in --replay mode",
         ),
         key("a", "Toggle Fleet Overlay (Tab 2) / Step core left (Tab 3)"),
         key(

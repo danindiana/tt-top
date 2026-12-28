@@ -103,8 +103,13 @@ Every screenshot below is **captured directly from `tt-top`'s live Ratatui 0.30 
   <img src="./screenshots/05-netsys-phosphor.svg" alt="tt-top Tab 6 Net/Sys — CRT Green Phosphor" width="100%" />
 </p>
 
+#### Tab 4 — Grayskull `e75` 13×12 NoC, `ARC2` Simplex & `tt-damned-fw v50.0` · `Tenstorrent Teal`
+<p align="center">
+  <img src="./screenshots/09-silicon-grayskull-damned.svg" alt="tt-top Tab 4 Grayskull e75 2-Tier Firmware — Tenstorrent Teal" width="100%" />
+</p>
+
 <details>
-<summary><b>View 3 more screenshots (Silicon Die in Nord · Theme Picker in Gruvbox · Procs/KMD in High-Contrast)</b></summary>
+<summary><b>View 3 more screenshots (Wormhole Silicon in Nord · Theme Picker in Gruvbox · Procs/KMD in High-Contrast)</b></summary>
 
 #### Tab 4 — Silicon Die Floorplan & Firmware Manifest · `Arctic Nord` (`--theme nord`)
 <p align="center">
@@ -228,10 +233,15 @@ Options:
   -t, --theme <THEME>        Initial color scheme (overrides ~/.config/tt-top/config.toml)
                              [tenstorrent, cyberpunk, phosphor, amber, nord, gruvbox, dracula, high-contrast]
   -i, --interval <INTERVAL>  Telemetry polling interval in milliseconds (50 - 10000; adjust live with +/-)
-  -d, --demo                 Run with simulated 4-card Tenstorrent fleet (GS e150/e75, WH n300, BH p150)
-      --bar0                 Opt-in read-only PCIe BAR0 CSM probe on idle Grayskull cards (fuses + ARC2)
-      --fw-dir <DIR>         Optional path to tt-damned-fw repo or build/ dir for Tier-2 FW inspection
-      --once                 Print a utilitarian one-shot hardware telemetry summary table and exit
+  -d, --demo                   Run with simulated 4-card Tenstorrent fleet (GS e150/e75, WH n300, BH p150)
+      --bar0                   Opt-in read-only PCIe BAR0 CSM probe on idle Grayskull cards (fuses + ARC2)
+      --fw-dir <DIR>           Optional path to tt-damned-fw repo or build/ dir for Tier-2 FW inspection
+      --watch-metrics <PATH>   Optional live tt-damned-fw sidecar JSON file or dir (auto-checks /dev/shm)
+      --replay <CSV_PATH>      Replay a Flight Recorder CSV trace in the full TUI (scrub with [ and ])
+      --check                  Run non-interactive CI/soak hardware health gate (exit 0=PASS, 2=FAIL)
+      --max-temp <CELSIUS>     Override ASIC temperature ceiling (°C) for --check
+      --allow-degraded-link    Do not fail --check on degraded PCIe links (e.g. secondary x4 slot)
+      --once                   Print a utilitarian one-shot hardware telemetry summary table and exit
       --json                 Output exhaustive fleet telemetry snapshot as pretty JSON and exit
       --list-themes          List all built-in color schemes and exit
   -c, --card <CARD>          Initial selected card index (0-based) [default: 0]
@@ -266,6 +276,13 @@ tt-top --demo
 tt-top --once
 tt-top --bar0 --once
 tt-top --json | jq '.cards[] | {ordinal, card_type, tiles: (.harvesting.active_tiles // null), simplex: .simplex.veto_flags, temp: .sensors.asic_temp_c}'
+
+# CI / silicon soak hardware health gate (exits 0 on PASS, 2 on FAIL)
+tt-top --check --bar0 --allow-degraded-link
+tt-top --check --allow-degraded-link --json
+
+# Replay a recorded Flight Recorder CSV trace interactively inside the 8-tab TUI ([ and ] step frames)
+tt-top --replay tt-top-trace-20261228.csv
 ```
 
 ---

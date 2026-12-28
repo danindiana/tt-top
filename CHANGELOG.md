@@ -19,14 +19,22 @@ All notable changes to **`tt-top`** are documented in this file.
 - **Process Runtime Stack Attribution & `tt-kmd` P2P / Override Detection**:
   - Classifies active client workloads into `damned-fw`, `tt-metal`, `tt-smi/UMD`, or `custom` in Tab 7 (`Procs/KMD`), Overview, and `--once`.
   - Detects `tt-kmd` P2P BAR0 TLB `dma-buf` capability (`1.33-p2p`) and highlights non-default firmware/clock/harvesting module overrides (`arc_fw_override`, `tensix_harvest_override`, `aiclk_ppm_en=N`, etc.).
+- **CI / Soak Health-Gate Mode (`--check`, `src/health.rs`)**:
+  - Non-interactive hardware verification gate exiting `0` (PASS) or `2` (FAIL) with human-readable or `--json` diagnostics (`--max-temp <C>`, `--allow-degraded-link`), verifying `tt-kmd`, thermal headroom, Simplex guardrails, PCIe AER/link health, optional `--bar0` harvesting/ARC2 integrity, live `damned-fw` OOO count, and Tier-2 binary budgets.
+- **Flight Recorder Replay Mode (`--replay <trace.csv>`, `src/telemetry/replay.rs`)**:
+  - Replays recorded RFC 4180 Flight Recorder CSV traces (both v0.2.0 20-column and v0.3.0 23-column schemas) inside the full 8-tab Ratatui TUI with live `REPLAY cur/tot` badge and `[` / `]` frame scrubbing.
+- **Zero-Contention Live `tt-damned-fw` Sidecar Telemetry Bridge (`src/telemetry/live_fw.rs`, `--watch-metrics`)**:
+  - Passively reads `/dev/shm/tt_damned_live_dev{N}.json`, `/tmp/tt_damned_live_dev{N}.json`, or `--watch-metrics <path>` to display real live scenario, guard mode (`2009L-opt`), waves/s, chip `p50 µs`, NoC0/NoC1 packets, OOO causal error alerts, optional per-tile utilization overrides in Tab 3, and grouped Prometheus metrics (`tt_damned_waves_per_sec`, `tt_damned_chip_p50_us`, `tt_damned_ooo_errors_total`).
 - **Expanded Prometheus & Flight Recorder Telemetry**:
-  - Added grouped Prometheus 0.0.4 families `tt_active_tensix_cores`, `tt_active_rv32_cores`, `tt_simplex_veto_flags`, `tt_arc2_supervisor_active`, and `tt_arc2_heartbeat_total`, plus `active_tensix,simplex_veto,arc2_active` CSV Flight Recorder columns.
+  - Added grouped Prometheus 0.0.4 families `tt_active_tensix_cores`, `tt_active_rv32_cores`, `tt_simplex_veto_flags`, `tt_arc2_supervisor_active`, `tt_arc2_heartbeat_total`, `tt_damned_waves_per_sec`, `tt_damned_chip_p50_us`, and `tt_damned_ooo_errors_total`, plus `active_tensix,simplex_veto,arc2_active` CSV Flight Recorder columns.
+- **Grayskull 2-Tier FW Screenshot & Synced Diagrams**: Added `screenshots/09-silicon-grayskull-damned.svg` and updated `diagrams/*.mmd` to the 8-tab / 2-tier architecture.
 
-### Fixed (Adversarial Sweep #3)
+### Fixed (Adversarial Sweeps #3 & #4)
 - Enforced 4-byte alignment + CSM bounds checks (`F46`-equivalent) and upper-bound sanity clamping on all parsed BAR0 `DamnedArc2SharedBlock` fields, plus `0xFFFF_FFFF` PCIe link-down rejection.
 - Hardened `/proc/locks` parser to match `(dev_major, dev_minor, inode)` (preventing cross-FS inode collisions) and skip blocked waiter (`->`) entries.
 - Rate-limited opt-in `--bar0` probes to once per 2s per idle card and added global + per-device non-blocking `flock(LOCK_SH|LOCK_NB)` guards so high-Hz polling never contends with `damned-loader`.
-- Guarded `arc2_q12_4_to_mc`, `arc2_eval_simplex_step`, and `TensixCoreGrid` against 32-bit overflow, zero-limit underflow, NaN/Inf inputs, and all-harvested (`0x3FF`, 0 active tiles) grids; expanded adversarial test suite to 23 passing tests.
+- Capped replay CSV file size (64 MiB), frame count (100k), PCIe link width (64) & lane visualizer (32 lanes) to prevent allocation DoS from malformed traces; rejected negative `dev_id` in sidecar JSON and invalid `--max-temp` CLI inputs.
+- Guarded `arc2_q12_4_to_mc`, `arc2_eval_simplex_step`, and `TensixCoreGrid` against 32-bit overflow, zero-limit underflow, NaN/Inf inputs, and all-harvested (`0x3FF`, 0 active tiles) grids; expanded test suite to 27 passing tests.
 
 ## [0.2.1] - 2026-12-13
 

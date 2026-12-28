@@ -58,7 +58,15 @@ fn render_core_matrix(
     app: &App,
     theme: &Theme,
 ) {
-    let mode_tag = if app.snapshot.demo_mode {
+    let mode_tag = if card
+        .live_fw
+        .as_ref()
+        .is_some_and(|m| !m.stale && m.per_tile_util.is_some())
+    {
+        "Live damned-fw Per-Tile Sidecar"
+    } else if card.live_fw.is_some() {
+        "Live damned-fw Sidecar + Power"
+    } else if app.snapshot.demo_mode {
         "Simulated Per-Core Dispatch"
     } else {
         "Live Power/TDC/AICLK Telemetry"
@@ -525,26 +533,48 @@ fn render_summary_panel(
         chunks[4],
     );
 
-    let pwr = card
-        .sensors
-        .power_w
-        .map(|w| format!("{w:.1}W"))
-        .unwrap_or_else(|| "N/A".into());
-    let clk = card
-        .clocks
-        .aiclk_mhz
-        .map(|m| format!("{m}MHz"))
-        .unwrap_or_else(|| "N/A".into());
-    frame.render_widget(
-        Paragraph::new(Line::from(vec![
-            Span::styled("Drive: ", theme.muted_style()),
-            Span::styled(
-                format!("{pwr} │ {clk}"),
-                Style::default().fg(theme.accent_alt),
-            ),
-        ])),
-        chunks[5],
-    );
+    if let Some(ref live) = card.live_fw {
+        let ooo_style = if live.ooo_errors == 0 {
+            Style::default().fg(theme.ok).add_modifier(Modifier::BOLD)
+        } else {
+            Style::default().fg(theme.crit).add_modifier(Modifier::BOLD)
+        };
+        frame.render_widget(
+            Paragraph::new(Line::from(vec![
+                Span::styled("FW: ", theme.muted_style()),
+                Span::styled(
+                    format!(
+                        "{} {:.0}w/s {:.1}µs ",
+                        live.guard_mode, live.waves_per_sec, live.chip_p50_us
+                    ),
+                    Style::default().fg(theme.accent_alt),
+                ),
+                Span::styled(format!("OOO:{}", live.ooo_errors), ooo_style),
+            ])),
+            chunks[5],
+        );
+    } else {
+        let pwr = card
+            .sensors
+            .power_w
+            .map(|w| format!("{w:.1}W"))
+            .unwrap_or_else(|| "N/A".into());
+        let clk = card
+            .clocks
+            .aiclk_mhz
+            .map(|m| format!("{m}MHz"))
+            .unwrap_or_else(|| "N/A".into());
+        frame.render_widget(
+            Paragraph::new(Line::from(vec![
+                Span::styled("Drive: ", theme.muted_style()),
+                Span::styled(
+                    format!("{pwr} │ {clk}"),
+                    Style::default().fg(theme.accent_alt),
+                ),
+            ])),
+            chunks[5],
+        );
+    }
 }
 
 fn render_histogram_panel(frame: &mut Frame, area: Rect, grid: &TensixCoreGrid, theme: &Theme) {

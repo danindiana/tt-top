@@ -15,6 +15,7 @@ use ratatui::backend::CrosstermBackend;
 use tt_top::app::App;
 use tt_top::cli::{Cli, format_once_report, print_themes_list};
 use tt_top::config::UserConfig;
+use tt_top::health::{HealthGateOptions, evaluate_health_gate};
 use tt_top::telemetry::{CollectorOptions, TelemetrySource};
 use tt_top::ui;
 
@@ -45,13 +46,43 @@ fn main() -> Result<()> {
         cfg.kwh_rate_usd = rate;
     }
 
-    let mut source = TelemetrySource::with_options(
-        cli.demo,
-        CollectorOptions {
-            bar0_probe: cli.bar0,
-            fw_dir: cli.fw_dir,
-        },
-    );
+    let mut source = if let Some(ref replay_path) = cli.replay {
+        TelemetrySource::from_replay_csv(replay_path)?
+    } else {
+        TelemetrySource::with_options(
+            cli.demo,
+            CollectorOptions {
+                bar0_probe: cli.bar0,
+                fw_dir: cli.fw_dir,
+                watch_metrics: cli.watch_metrics,
+            },
+        )
+    };
+
+    if cli.check {
+        if let Some(mt) = cli.max_temp
+            && (!mt.is_finite() || mt <= 0.0 || mt > 200.0)
+        {
+            bail!("--max-temp must be a finite temperature in (0, 200] °C");
+        }
+        let snap = source.collect();
+        let report = evaluate_health_gate(
+            &snap,
+            &HealthGateOptions {
+                max_temp_c: cli.max_temp,
+                allow_degraded_link: cli.allow_degraded_link,
+            },
+        );
+        if cli.json {
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        } else {
+            print!("{}", report.format_human());
+        }
+        if !report.passed {
+            std::process::exit(2);
+        }
+        return Ok(());
+    }
 
     if cli.json {
         let snap = source.collect();

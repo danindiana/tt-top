@@ -129,6 +129,7 @@ pub struct App {
     prev_aer_totals: HashMap<u32, u64>,
     prev_simplex_veto: HashMap<u32, u32>,
     prev_arc2_active: HashMap<u32, bool>,
+    prev_ooo_errors: HashMap<u32, u64>,
 }
 
 impl App {
@@ -197,9 +198,12 @@ impl App {
             prev_aer_totals: HashMap::new(),
             prev_simplex_veto: HashMap::new(),
             prev_arc2_active: HashMap::new(),
+            prev_ooo_errors: HashMap::new(),
         };
 
-        let mode_label = if app.snapshot.demo_mode {
+        let mode_label = if app.source.is_replay() {
+            "FLIGHT RECORDER REPLAY"
+        } else if app.snapshot.demo_mode {
             "SIMULATED DEMO FLEET"
         } else if app.snapshot.bar0_probe_enabled {
             "LIVE SYSFS/HWMON + RO-BAR0"
@@ -368,6 +372,30 @@ impl App {
         self.clamp_selections();
         self.ingest_snapshot();
         self.set_toast("Forced telemetry refresh");
+    }
+
+    pub fn replay_step_forward(&mut self) {
+        if let Some(snap) = self.source.step_forward() {
+            self.snapshot = snap;
+            self.tick_count += 1;
+            self.clamp_selections();
+            self.ingest_snapshot();
+            if let Some((cur, tot)) = self.source.replay_progress() {
+                self.set_toast(format!("Replay frame {cur}/{tot}"));
+            }
+        }
+    }
+
+    pub fn replay_step_backward(&mut self) {
+        if let Some(snap) = self.source.step_backward() {
+            self.snapshot = snap;
+            self.tick_count += 1;
+            self.clamp_selections();
+            self.ingest_snapshot();
+            if let Some((cur, tot)) = self.source.replay_progress() {
+                self.set_toast(format!("Replay frame {cur}/{tot}"));
+            }
+        }
     }
 
     fn clamp_selections(&mut self) {
@@ -551,6 +579,29 @@ impl App {
                         card.arc2.heartbeat
                     ),
                 );
+            }
+
+            // Live tt-damned-fw sidecar OOO causal error alerts
+            if let Some(ref live) = card.live_fw {
+                let prev_ooo = self
+                    .prev_ooo_errors
+                    .insert(card.ordinal, live.ooo_errors)
+                    .unwrap_or(0);
+                if live.ooo_errors > prev_ooo {
+                    self.push_event(
+                        Some(card.ordinal),
+                        EventSeverity::Crit,
+                        format!(
+                            "Card {} ({}) damned-fw OOO causal error detected: {} -> {} ({} [{}])",
+                            card.ordinal,
+                            card.card_type,
+                            prev_ooo,
+                            live.ooo_errors,
+                            live.scenario,
+                            live.guard_mode
+                        ),
+                    );
+                }
             }
         }
 
@@ -986,6 +1037,8 @@ impl App {
             },
             KeyCode::Char('+') | KeyCode::Char('=') => self.increase_refresh_rate(),
             KeyCode::Char('-') | KeyCode::Char('_') => self.decrease_refresh_rate(),
+            KeyCode::Char('[') => self.replay_step_backward(),
+            KeyCode::Char(']') => self.replay_step_forward(),
             KeyCode::Char('1') => self.active_tab = ActiveTab::Overview,
             KeyCode::Char('2') => self.active_tab = ActiveTab::Telemetry,
             KeyCode::Char('3') => self.active_tab = ActiveTab::Tensix,

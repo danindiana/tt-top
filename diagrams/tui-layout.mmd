@@ -1,22 +1,23 @@
 flowchart TD
-    ROOT["TT-TOP Terminal Frame"]
-    HDR["Header Bar (3 rows)<br/>TT-TOP Badge · LIVE/DEMO · Poll Rate · Host/Kernel · tt-kmd · Fleet Power · Peak Temp · Active Theme · Clock"]
-    TABS["Navigation Bar (3 rows)<br/>[1] Overview | [2] Telemetry | [3] Tensix | [4] Silicon | [5] PCIe | [6] Procs/KMD | [7] Alerts"]
+    ROOT["TT-TOP v0.3.0 Terminal Frame"]
+    HDR["Header Bar (3 rows)<br/>TT-TOP · LIVE/LIVE+BAR0/DEMO/REPLAY · Hz · REC · Host · tt-kmd · Fleet W/Temp/Wh · Theme · Clock"]
+    TABS["Navigation Bar (3 rows, Clickable)<br/>[1] Overview | [2] Telemetry | [3] Tensix | [4] Silicon | [5] PCIe | [6] Net/Sys | [7] Procs/KMD | [8] Alerts"]
     BODY["Active View Body (Dynamic Min Height)"]
-    FTR["Footer Bar (1 row)<br/>Keybind Chips or 3s Toast Notification Banner"]
+    FTR["Footer Bar (1 row)<br/>Context-Aware Keybind Chips ([/] in Replay, v/g in Tensix) or 3s Toast Banner"]
 
     ROOT --> HDR
     ROOT --> TABS
     ROOT --> BODY
     ROOT --> FTR
 
-    BODY --> V1["Tab 1: Overview<br/>Fleet Table + 5 Live Gauges + Braille Power/Temp Chart + AICLK Sparkline + Identity & Active Procs"]
-    BODY --> V2["Tab 2: Telemetry<br/>4x High-Res Braille Oscilloscopes (Single Card or 'a' Fleet Overlay) + Exhaustive Min/Avg/Max/Efficiency Table"]
-    BODY --> V3["Tab 3: Tensix<br/>Per-Core Utilization Filling Squares Matrix (16-level smooth fill, 'v' % overlay, 'g' compact) + Histogram & Row Bars"]
-    BODY --> V4["Tab 4: Silicon<br/>Unicode Tensix Core Die Floorplan + Clocks + Firmware Manifest + Arch Specs + Raw tt_* Sysfs"]
-    BODY --> V5["Tab 5: PCIe<br/>Link Health & Lane Visualizer + Bandwidth Gauge + BAR0-5 Map + IRQ/IOMMU/NUMA + AER Breakdown"]
-    BODY --> V6["Tab 6: Procs/KMD<br/>Active /dev/tenstorrent/* Processes + Cmdline Inspector + tt-kmd Status & Scrollable Kernel Parameters"]
-    BODY --> V7["Tab 7: Alerts<br/>Automated Per-Card Health Audit Matrix + Scrollable Timestamped Diagnostic Event Stream"]
+    BODY --> V1["Tab 1: Overview<br/>Fleet Table + 5 Live Gauges + Braille Power/Temp Chart + AICLK Sparkline + Identity/Live FW & Procs"]
+    BODY --> V2["Tab 2: Telemetry<br/>4x Braille Oscilloscopes (Single Card or 'a' Fleet Overlay) + Min/Avg/Max/Headroom/Efficiency Table"]
+    BODY --> V3["Tab 3: Tensix<br/>Clickable 16-Level Filling Core Squares (NoC0/NoC1, 5xRV32, Sidecar Per-Tile) + Inspector + Histogram"]
+    BODY --> V4["Tab 4: Silicon<br/>Grayskull 13x12 NoC Floorplan (Y0/Y6 DRAM, ARC/PCIe, Fuse Harvest) + ARC2 Simplex + Tier-2 tt-damned-fw"]
+    BODY --> V5["Tab 5: PCIe<br/>Link Health & Lane Bar + Live Upstream Bus Topology Tree + BAR0-5 Map + IRQ/IOMMU/NUMA + AER"]
+    BODY --> V6["Tab 6: Net/Sys<br/>Host NICs + RX/TX Braille Scope + TT Mesh Fabric + Listening Sockets + Per-Core CPU & Chassis Thermals"]
+    BODY --> V7["Tab 7: Procs/KMD<br/>Active Clients (damned-fw / tt-metal / UMD) + Watcher/Lock Inspector + tt-kmd 1.33-p2p & Overrides"]
+    BODY --> V8["Tab 8: Alerts<br/>Per-Card Health Audit Matrix (incl. Simplex Guardrail) + Timestamped Event & OOO/Veto Alert Stream"]
 
     ROOT -.-> M1["Modal: Theme Picker ('c')<br/>8 Built-in Schemes w/ Swatches & Live Preview"]
-    ROOT -.-> M2["Modal: Help & Keybinds ('?')<br/>Full Keyboard Reference & Passive-Safety Note"]
+    ROOT -.-> M2["Modal: Help & Keybinds ('?')<br/>Full Keybind Reference, Replay Controls & Passive/BAR0 Safety Note"]

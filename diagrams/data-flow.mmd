@@ -1,35 +1,34 @@
 sequenceDiagram
     autonumber
-    participant User as Terminal User
+    participant User as Terminal User / CI
     participant Loop as Event Loop (src/main.rs)
     participant App as App State (src/app.rs)
-    participant Col as SysfsCollector / DemoCollector
-    participant Kernel as Linux sysfs / hwmon / procfs
+    participant Col as Sysfs / Demo / Replay Collector
+    participant Kernel as Linux sysfs / procfs / RO-BAR0
     participant UI as Ratatui Renderer (src/ui/*)
 
-    Note over Col,Kernel: 100% Passive Reads — NEVER opens /dev/tenstorrent/*<br/>Avoids tt-kmd first_open/last_release ARC idle transitions
+    Note over Col,Kernel: Default mode is 100% passive — NEVER opens /dev/tenstorrent/*<br/>Opt-in --bar0 uses PROT_READ only on idle cards (2s rate-limit + flock guard)
 
     Loop->>UI: terminal.draw(ui::render)
-    UI->>App: Read FleetSnapshot, CardHistory, Theme, Modal
-    UI-->>User: Render 60fps-responsive ANSI frame
+    UI->>App: Read FleetSnapshot, CardHistory, TensixCoreGrid, Theme, Modal
+    UI-->>User: Render responsive ANSI frame (8 Tabs + Mouse Hitboxes)
 
-    alt Keyboard Event (< 50ms poll)
-        User->>Loop: KeyPress (1-6, t/c, Space, +/-, s, r, ?)
-        Loop->>App: Mutate active tab / theme / modal / pause
+    alt Keyboard / Mouse Event (< 40ms poll)
+        User->>Loop: KeyPress (1-8, t/c, Space, +/-, [/], W, s, r, ?) or Click
+        Loop->>App: Mutate tab / card / core lock / replay frame / recorder
         opt Theme Picker Live Preview
             App->>App: Immediately update active ThemeId (Esc reverts)
         end
-        opt Snapshot Export ('s')
-            App->>App: Serialize FleetSnapshot -> tt-top-snapshot-*.json
+        opt Replay Scrub ('[' / ']')
+            App->>Col: step_backward() / step_forward()
         end
     end
 
-    alt Poll Interval Elapsed (100ms - 5000ms) & Not Paused
+    alt Poll Interval Elapsed (50ms - 5000ms) & Not Paused
         Loop->>App: app.refresh()
         App->>Col: source.collect()
-        Col->>Kernel: Read /sys/class/tenstorrent + hwmon + PCIe + /proc
-        Kernel-->>Col: Raw telemetry attributes
+        Col->>Kernel: Read sysfs, hwmon, PCIe, /proc/locks, sidecar JSON (+ optional RO-BAR0)
+        Kernel-->>Col: Telemetry + Harvesting + ARC2/Simplex + Live FW metrics
         Col-->>App: FleetSnapshot
-        App->>App: Push to 240-sample CardHistory ring buffers
-        App->>App: Run Health Auditor (PCIe degradation, thermal, AER, PIDs)
+        App->>App: Update histories, Tensix grid, Simplex/OOO/AER alerts, CSV & Prometheus
     end
