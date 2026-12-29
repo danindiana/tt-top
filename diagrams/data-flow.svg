@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580">
   <defs>
     <style>
       .bg { fill: #0b1016; }
@@ -21,80 +21,81 @@
     </marker>
   </defs>
 
-  <rect class="bg" width="1120" height="560" rx="14"/>
-  <text x="32" y="42" class="title">◆ TT-TOP — RUNTIME DATA FLOW &amp; PASSIVE SAFETY LOOP</text>
-  <text x="32" y="62" class="sub">Decoupled 50ms UI responsiveness with configurable 100ms–5000ms non-intrusive hardware sampling</text>
+  <rect class="bg" width="1120" height="580" rx="14"/>
+  <text x="32" y="42" class="title">◆ TT-TOP v0.3.0 — RUNTIME DATA FLOW &amp; PASSIVE SAFETY LOOP</text>
+  <text x="32" y="62" class="sub">Decoupled ≤40ms input/mouse loop with 50ms–5000ms (0.2–20Hz) passive polling + opt-in idle RO-BAR0</text>
 
   <!-- Safety Banner -->
-  <rect x="32" y="80" width="1056" height="54" class="box-safe"/>
-  <text x="50" y="103" class="safe">✓ PASSIVE ZERO-SIDE-EFFECT GUARANTEE</text>
-  <text x="50" y="122" class="txt">tt-top NEVER opens /dev/tenstorrent/* character devices during polling — avoiding tt-kmd first_open_cb / last_release_cb (GS_FW_MSG_GO_LONG_IDLE) interference with live jobs.</text>
+  <rect x="32" y="80" width="1056" height="62" class="box-safe"/>
+  <text x="50" y="102" class="safe">✓ PASSIVE DEFAULT + OPT-IN READ-ONLY BAR0 SAFETY INVARIANT</text>
+  <text x="50" y="120" class="txt">Default mode NEVER opens /dev/tenstorrent/* (reads sysfs, hwmon, PCIe, /proc/locks, and /dev/shm sidecar JSON only).</text>
+  <text x="50" y="135" class="txt">Opt-in --bar0 maps BAR0 PROT_READ only on idle cards (rate-limited to 2s + non-blocking flock guard; auto-skips busy workloads).</text>
 
   <!-- Flow Row 1 -->
-  <rect x="32" y="162" width="230" height="118" class="box"/>
-  <text x="48" y="188" class="lbl">1. Poll Timer Tick</text>
-  <text x="48" y="210" class="txt">Interval: 100..5000ms</text>
-  <text x="48" y="228" class="txt">Adjust live with + / -</text>
-  <text x="48" y="246" class="txt">Space freezes sampling</text>
-  <text x="48" y="264" class="txt">f triggers instant poll</text>
+  <rect x="32" y="168" width="230" height="122" class="box"/>
+  <text x="48" y="194" class="lbl">1. Poll / Replay Tick</text>
+  <text x="48" y="216" class="txt">Interval: 50..5000ms</text>
+  <text x="48" y="234" class="txt">Adjust live with + / -</text>
+  <text x="48" y="252" class="txt">Space freezes sampling</text>
+  <text x="48" y="270" class="txt">[ / ] scrubs --replay</text>
 
-  <rect x="308" y="162" width="246" height="118" class="box-hi"/>
-  <text x="324" y="188" class="lbl">2. Passive Sysfs/Proc Read</text>
-  <text x="324" y="210" class="txt">• /sys/class/tenstorrent/*</text>
-  <text x="324" y="228" class="txt">• device/hwmon/hwmon*</text>
-  <text x="324" y="246" class="txt">• PCIe link/BAR/AER/IRQ</text>
-  <text x="324" y="264" class="txt">• /proc/&lt;pid&gt;/fd scan</text>
+  <rect x="308" y="168" width="246" height="122" class="box-hi"/>
+  <text x="324" y="194" class="lbl">2. Telemetry Collection</text>
+  <text x="324" y="216" class="txt">• sysfs/hwmon/PCIe/NICs</text>
+  <text x="324" y="234" class="txt">• /proc/fd &amp; /proc/locks</text>
+  <text x="324" y="252" class="txt">• damned-fw sidecar JSON</text>
+  <text x="324" y="270" class="txt">• Opt-in RO-BAR0 (2s TTL)</text>
 
-  <rect x="600" y="162" width="230" height="118" class="box"/>
-  <text x="616" y="188" class="lbl">3. Ring Buffer &amp; Audit</text>
-  <text x="616" y="210" class="txt">• Append 240-pt history</text>
-  <text x="616" y="228" class="txt">• Update Min/Avg/Max</text>
-  <text x="616" y="246" class="txt">• Detect Link/Temp/AER</text>
-  <text x="616" y="264" class="txt">• Track PID attach/exit</text>
+  <rect x="600" y="168" width="230" height="122" class="box"/>
+  <text x="616" y="194" class="lbl">3. Audit, CSV &amp; Prom</text>
+  <text x="616" y="216" class="txt">• 240-pt History + Tensix</text>
+  <text x="616" y="234" class="txt">• Simplex 2°C/3W Hysteresis</text>
+  <text x="616" y="252" class="txt">• OOO/AER/Link/PID Events</text>
+  <text x="616" y="270" class="txt">• CSV Recorder + /metrics</text>
 
-  <rect x="876" y="162" width="212" height="118" class="box-hi"/>
-  <text x="892" y="188" class="lbl">4. Ratatui Frame Draw</text>
-  <text x="892" y="210" class="txt">• Apply active ThemeId</text>
-  <text x="892" y="228" class="txt">• Render Header + Tabs</text>
-  <text x="892" y="246" class="txt">• Draw Active View (1-7)</text>
-  <text x="892" y="264" class="txt">• Overlay Modal / Toast</text>
+  <rect x="876" y="168" width="212" height="122" class="box-hi"/>
+  <text x="892" y="194" class="lbl">4. Ratatui Frame Draw</text>
+  <text x="892" y="216" class="txt">• Apply active ThemeId</text>
+  <text x="892" y="234" class="txt">• Render Header + 8 Tabs</text>
+  <text x="892" y="252" class="txt">• Record Mouse Hitboxes</text>
+  <text x="892" y="270" class="txt">• Overlay Modal / Toast</text>
 
-  <path d="M 262 221 L 306 221" class="line"/>
-  <path d="M 554 221 L 598 221" class="line"/>
-  <path d="M 830 221 L 874 221" class="line"/>
+  <path d="M 262 229 L 306 229" class="line"/>
+  <path d="M 554 229 L 598 229" class="line"/>
+  <path d="M 830 229 L 874 229" class="line"/>
 
   <!-- Flow Row 2: Interactive Input & Export -->
-  <rect x="32" y="330" width="320" height="196" class="box"/>
-  <text x="48" y="356" class="lbl">Crossterm Input Handler (≤ 50ms)</text>
-  <text x="48" y="380" class="txt">1-7 / Tab      → Switch Active View</text>
-  <text x="48" y="398" class="txt">↑↓ / ←→ / hjkl → Switch Card / Scroll</text>
-  <text x="48" y="416" class="txt">t / T / c      → Cycle / Pick Theme</text>
-  <text x="48" y="434" class="txt">v / g          → Tensix % / Tile Size</text>
-  <text x="48" y="452" class="txt">a              → Fleet Chart Overlay</text>
-  <text x="48" y="470" class="txt">s              → Export JSON Snapshot</text>
-  <text x="48" y="488" class="txt">r              → Reset Ring Buffers</text>
-  <text x="48" y="506" class="txt">q / Ctrl+C     → Clean Terminal Exit</text>
+  <rect x="32" y="340" width="320" height="206" class="box"/>
+  <text x="48" y="366" class="lbl">Crossterm Input &amp; Mouse (≤ 40ms)</text>
+  <text x="48" y="390" class="txt">1-8 / Tab / Click → Switch View</text>
+  <text x="48" y="408" class="txt">↑↓ / ←→ / Wheel  → Card / Scroll</text>
+  <text x="48" y="426" class="txt">t / T / c (1-8)  → Cycle / Pick Theme</text>
+  <text x="48" y="444" class="txt">v / g / w,a,x,d  → Tensix Core Lock</text>
+  <text x="48" y="462" class="txt">W / s / r        → CSV / JSON / Reset</text>
+  <text x="48" y="480" class="txt">[ / ]            → Step Replay Frames</text>
+  <text x="48" y="498" class="txt">+ / - / Space    → 0.2..20Hz / Pause</text>
+  <text x="48" y="516" class="txt">q / Ctrl+C       → Clean Terminal Exit</text>
 
-  <rect x="400" y="330" width="320" height="196" class="box-hi"/>
-  <text x="416" y="356" class="lbl">Live Theme Preview State Machine</text>
-  <text x="416" y="382" class="txt">1. Press 'c' → stores original ThemeId</text>
-  <text x="416" y="404" class="txt">2. ↑/↓ moves cursor across 8 themes</text>
-  <text x="416" y="426" class="txt">3. Active palette updates live behind</text>
-  <text x="416" y="444" class="txt">   the modal on every keystroke</text>
-  <text x="416" y="468" class="txt">4. Enter → commits selected theme</text>
-  <text x="416" y="490" class="txt">5. Esc   → cleanly reverts to original</text>
+  <rect x="400" y="340" width="320" height="206" class="box-hi"/>
+  <text x="416" y="366" class="lbl">Simplex &amp; Live Sidecar Pipeline</text>
+  <text x="416" y="392" class="txt">1. Read /dev/shm/tt_damned_live_devN</text>
+  <text x="416" y="414" class="txt">2. Drive Tab 3 per-tile squares if set</text>
+  <text x="416" y="436" class="txt">3. ARC2 HW block (or bit-exact passive</text>
+  <text x="416" y="454" class="txt">   evaluator) tracks thermal/power vetoes</text>
+  <text x="416" y="476" class="txt">4. OOO &gt; 0 emits immediate CRIT alert</text>
+  <text x="416" y="498" class="txt">5. Exported to /metrics + 23-col CSV</text>
 
-  <rect x="768" y="330" width="320" height="196" class="box"/>
-  <text x="784" y="356" class="lbl">Headless CLI &amp; Snapshot Pipeline</text>
-  <text x="784" y="382" class="txt">• tt-top --once</text>
-  <text x="784" y="400" class="txt">  Prints formatted table &amp; exits 0</text>
-  <text x="784" y="424" class="txt">• tt-top --json | jq '.cards[]'</text>
-  <text x="784" y="442" class="txt">  Pretty JSON snapshot to stdout</text>
-  <text x="784" y="466" class="txt">• Press 's' inside live TUI</text>
-  <text x="784" y="484" class="txt">  Writes tt-top-snapshot-YYYYMMDD.json</text>
-  <text x="784" y="506" class="txt">  and logs event + footer toast</text>
+  <rect x="768" y="340" width="320" height="206" class="box"/>
+  <text x="784" y="366" class="lbl">Headless CLI, CI Gate &amp; Daemon</text>
+  <text x="784" y="392" class="txt">• tt-top --check --bar0 --allow-...</text>
+  <text x="784" y="410" class="txt">  Exits 0 (PASS) or 2 (FAIL) for CI</text>
+  <text x="784" y="434" class="txt">• tt-top --prometheus :9108 --only</text>
+  <text x="784" y="452" class="txt">  Headless systemd / Grafana exporter</text>
+  <text x="784" y="476" class="txt">• tt-top --replay trace.csv</text>
+  <text x="784" y="494" class="txt">  Post-soak TUI replay &amp; --check audit</text>
+  <text x="784" y="518" class="txt">• tt-top --once | --json</text>
 
-  <path d="M 352 428 L 398 428" class="line-alt"/>
-  <path d="M 720 428 L 766 428" class="line-alt"/>
-  <path d="M 982 280 L 982 310 L 192 310 L 192 328" class="line-alt"/>
+  <path d="M 352 442 L 398 442" class="line-alt"/>
+  <path d="M 720 442 L 766 442" class="line-alt"/>
+  <path d="M 982 290 L 982 320 L 192 320 L 192 338" class="line-alt"/>
 </svg>

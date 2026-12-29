@@ -39,14 +39,16 @@ jobs:
       - name: Combine checksums and publish
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           mkdir -p release
           cp artifacts/dist-x86_64/tt-top-linux-x86_64.tar.gz release/
           cat artifacts/dist-x86_64/SHA256SUMS.x86_64 > release/SHA256SUMS
-          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            gh release upload "${GITHUB_REF_NAME}" release/* --clobber
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GH_REPO}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" release/* --repo "${GH_REPO}" --clobber
           else
             gh release create "${GITHUB_REF_NAME}" release/* \
+              --repo "${GH_REPO}" \
               --title "tt-top ${GITHUB_REF_NAME}" \
               --generate-notes
           fi

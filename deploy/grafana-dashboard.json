@@ -1,0 +1,285 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "Tenstorrent Silicon & tt-damned-fw Telemetry Dashboard (Grayskull, Wormhole, Blackhole) powered by tt-top --prometheus",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "id": 1,
+      "title": "Active Cards",
+      "type": "stat",
+      "targets": [{ "expr": "tt_fleet_cards_total", "refId": "A" }]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "watt", "decimals": 1 }
+      },
+      "gridPos": { "h": 4, "w": 5, "x": 4, "y": 0 },
+      "id": 2,
+      "title": "Fleet Power Draw",
+      "type": "stat",
+      "targets": [{ "expr": "tt_fleet_power_watts", "refId": "A" }]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "none" }
+      },
+      "gridPos": { "h": 4, "w": 5, "x": 9, "y": 0 },
+      "id": 3,
+      "title": "Total Active RV32 Cores",
+      "type": "stat",
+      "targets": [{ "expr": "sum(tt_active_rv32_cores)", "refId": "A" }]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1 },
+              { "color": "red", "value": 2 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "h": 4, "w": 5, "x": 14, "y": 0 },
+      "id": 4,
+      "title": "Simplex Veto Flags (Max)",
+      "type": "stat",
+      "targets": [{ "expr": "max(tt_simplex_veto_flags)", "refId": "A" }]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "h": 4, "w": 5, "x": 19, "y": 0 },
+      "id": 5,
+      "title": "PCIe AER Errors (Total)",
+      "type": "stat",
+      "targets": [{ "expr": "sum(tt_pcie_aer_errors_total)", "refId": "A" }]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "celsius", "min": 0, "max": 95 }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "id": 6,
+      "title": "ASIC Temperature (°C)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "tt_asic_temperature_celsius",
+          "legendFormat": "TT{{ordinal}} {{card_type}} ({{bdf}})",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "watt", "min": 0 }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "id": 7,
+      "title": "Board Power Draw vs TDP Limit (W)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "tt_board_power_watts",
+          "legendFormat": "TT{{ordinal}} {{card_type}} Power",
+          "refId": "A"
+        },
+        {
+          "expr": "tt_board_power_limit_watts",
+          "legendFormat": "TT{{ordinal}} {{card_type}} TDP Limit",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "megahertz", "min": 0 }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "id": 8,
+      "title": "AI Clock Frequency (AICLK MHz)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "tt_aiclk_mhz",
+          "legendFormat": "TT{{ordinal}} {{card_type}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "percentunit", "min": 0, "max": 1 }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "id": 9,
+      "title": "Tensix Core Array Utilization",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "tt_tensix_utilization_ratio",
+          "legendFormat": "TT{{ordinal}} {{card_type}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "ops", "min": 0 }
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 20 },
+      "id": 10,
+      "title": "tt-damned-fw Wave Throughput (waves/s)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "tt_damned_waves_per_sec",
+          "legendFormat": "TT{{ordinal}} {{card_type}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "µs", "min": 0 }
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 20 },
+      "id": 11,
+      "title": "tt-damned-fw On-Chip p50 Latency (µs)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "tt_damned_chip_p50_us",
+          "legendFormat": "TT{{ordinal}} {{card_type}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "amp", "min": 0 }
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 20 },
+      "id": 12,
+      "title": "Core Current (A) & ARC2 Heartbeat",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "tt_core_current_amps",
+          "legendFormat": "TT{{ordinal}} Current (A)",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(tt_arc2_heartbeat_total[1m])",
+          "legendFormat": "TT{{ordinal}} ARC2 Heartbeat/s",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "Bps", "min": 0 }
+      },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 28 },
+      "id": 13,
+      "title": "Host NIC Throughput (RX/TX B/s)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "tt_net_rx_bytes_per_sec",
+          "legendFormat": "{{iface}} RX",
+          "refId": "A"
+        },
+        {
+          "expr": "tt_net_tx_bytes_per_sec",
+          "legendFormat": "{{iface}} TX",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "fieldConfig": {
+        "defaults": { "unit": "watth", "min": 0 }
+      },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 28 },
+      "id": 14,
+      "title": "Cumulative Session Energy (Wh) & Host CPU (%)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "tt_session_energy_wh",
+          "legendFormat": "TT{{ordinal}} Energy (Wh)",
+          "refId": "A"
+        },
+        {
+          "expr": "tt_host_cpu_utilization_percent",
+          "legendFormat": "Host CPU (%)",
+          "refId": "B"
+        }
+      ]
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": ["tenstorrent", "tt-top", "grayskull", "wormhole", "blackhole", "tt-damned-fw"],
+  "templating": {
+    "list": [
+      {
+        "name": "DS_PROMETHEUS",
+        "query": "prometheus",
+        "type": "datasource"
+      }
+    ]
+  },
+  "time": { "from": "now-15m", "to": "now" },
+  "title": "Tenstorrent Silicon & tt-damned-fw (tt-top)",
+  "uid": "tt-top-tenstorrent-v03",
+  "version": 1
+}

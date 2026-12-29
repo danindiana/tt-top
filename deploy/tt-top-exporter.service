@@ -1,0 +1,27 @@
+[Unit]
+Description=tt-top Tenstorrent Hardware Telemetry Prometheus Exporter
+Documentation=https://github.com/danindiana/tt-top
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Adjust path if installed in ~/.local/bin/tt-top instead of /usr/local/bin/tt-top
+ExecStart=/usr/local/bin/tt-top --prometheus 0.0.0.0:9108 --prometheus-only --interval 1000 --no-config
+Restart=on-failure
+RestartSec=3s
+
+# Passive sysfs/hwmon/procfs mode needs no root privileges.
+# Add SupplementaryGroups=tenstorrent only if you also pass --bar0.
+DynamicUser=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=false
+ProtectControlGroups=true
+RestrictNamespaces=true
+MemoryMax=64M
+CPUQuota=10%
+
+[Install]
+WantedBy=multi-user.target

@@ -266,7 +266,7 @@ tt-top --theme cyberpunk --interval 100 --record run1.csv
 # Run TUI with a live Prometheus /metrics server for Grafana dashboards simultaneously
 tt-top --prometheus 0.0.0.0:9108 --kwh-rate 0.14
 
-# Run headless Prometheus exporter daemon only (ideal for systemd / Docker)
+# Run headless Prometheus exporter daemon only (see deploy/ for systemd unit & Grafana dashboard)
 tt-top --prometheus 0.0.0.0:9108 --prometheus-only
 
 # Preview all 8 views and 8 themes without physical cards (4-card Grayskull/Wormhole/Blackhole sim)
